@@ -293,6 +293,7 @@ export class LivePreview {
 		clearTimeout(this.cacheTimer);
 		this.cacheTimer = undefined;
 		if (!this.cacheOwner || this.hashes.length === 0 || this.hashes.length !== this.svgs.length) return;
+		if (!this.hashes.every((hash) => this.held.has(hash))) return;
 		saveCachedPreview(this.cacheOwner, this.cacheKey(), this.pages());
 	}
 
