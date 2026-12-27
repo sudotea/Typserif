@@ -51,7 +51,7 @@ export const symbolCategories: PickerCategory[] = [
         ['‹', 'single guillemet left'], ['›', 'single guillemet right'], ['¡', 'inverted exclamation'], ['¿', 'inverted question']
     ]),
     category('Currency and marks', [
-        ['€', 'euro'], ['£', 'pound'], ['¥', 'yen'], ['¢', 'cent'], ['₹', 'rupee'], ['₩', 'won'], ['₿', 'bitcoin'],
+        ['€', 'euro'], ['£', 'pound'], ['¥', 'yen'], ['¢', 'cent'], ['₹', 'rupee'], ['₩', 'won'], ['₿', 'bitcoin'], ['Ӿ', 'nano xno'],
         ['©', 'copyright'], ['®', 'registered'], ['™', 'trademark'], ['℃', 'celsius'], ['℉', 'fahrenheit'], ['№', 'numero'],
         ['✓', 'check'], ['✗', 'cross ballot'], ['★', 'star filled'], ['☆', 'star outline'], ['♠', 'spade'], ['♥', 'heart suit'],
         ['♦', 'diamond suit'], ['♣', 'club']
