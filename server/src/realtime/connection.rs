@@ -73,8 +73,11 @@ impl Stream for ViewerFilterStream {
                     if (connection.read_only && !is_read_only_frame(&bytes)) || !connection.presence.allows(&bytes) {
                         continue;
                     }
-                    if let Some(user_id) = connection.user_id.as_deref().filter(|_| contains_document_change(&bytes)) {
-                        crate::drive::activity::note_live_edit(&connection.room_id, user_id);
+                    if contains_document_change(&bytes) {
+                        match connection.user_id.as_deref() {
+                            Some(user_id) => crate::drive::activity::note_live_edit(&connection.room_id, user_id),
+                            None => crate::drive::activity::note_guest_edit(&connection.room_id),
+                        }
                         self.edited.store(true, Ordering::SeqCst);
                     }
                     relay::forward_client_frame(&self.connection.state, &self.connection.room_id, &bytes);

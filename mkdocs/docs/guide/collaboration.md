@@ -28,7 +28,7 @@ Select some text, then choose **Add comment** from the right-click menu, type `/
 - Type `@` in a comment to mention someone who can open the item. They get a notification, and their name shows highlighted in the comment.
 - Open a thread and choose **Assign** to give it to someone who can open the item. They get a notification, and the thread shows who it is assigned to. **Assigned to me** in the panel lists the open threads assigned to you. Resolving the thread marks it done.
 
-Everyone who can open the document can read comments. Owners, editors and suggesters can write them.
+Everyone who can open the document with an account can read comments. Owners, editors and suggesters can write them. People without an account can read and write them through a [share link](sharing.md#share-links) with the suggester or editor role.
 
 In a project, comments and suggestions belong to the file they were made on. The panel shows the open file by default. Choose **All files** to see every file's comments and suggestions, and click one to jump to its file.
 
@@ -58,9 +58,9 @@ Only people who can edit see the version history. Viewers and public links never
 
 **When versions are saved**
 
-- When someone who changed the document leaves it.
+- When someone who changed the document leaves it. Changes by people without an account are saved as **Anonymous**.
 - When you choose **File → Save Version** or press ++ctrl+s++.
-- Nothing is saved if nothing changed. Automatic saves that happen within 15 minutes of each other are merged into one.
+- Nothing is saved if nothing changed. Automatic saves that happen within 15 minutes of each other are merged into one, but changes by people without an account never replace a version saved by someone with an account.
 
 **Looking back**
 

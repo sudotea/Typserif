@@ -1,13 +1,15 @@
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::Json;
-use crate::accounts::signed_in::SignedInUser;
+use axum_extra::extract::cookie::SignedCookieJar;
+use crate::accounts::client_info::ClientInfo;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::db::{sql_owned, timestamp_now};
 use crate::drive::people::{load_people, PersonSummary};
-use crate::drive::review_target::{review_access, ReviewKind, ReviewTarget};
+use crate::drive::review_target::{check_anchors, review_access, reviewer_access, ReviewKind, ReviewTarget};
+use crate::drive::reviewer::{guest_person, Reviewer};
 use crate::sharing::access::{self, AccessRole};
 use crate::AppState;
 
@@ -43,6 +45,7 @@ pub struct CreateCommentRequest {
     pub anchor_start: Option<String>,
     pub anchor_end: Option<String>,
     pub quoted_text: Option<String>,
+    pub guest_name: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -52,11 +55,11 @@ pub struct UpdateCommentRequest {
     pub assigned_to: Option<String>,
 }
 
-type CommentRow = (String, String, Option<String>, String, String, i64, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<String>, Option<String>);
+type CommentRow = (String, String, Option<String>, String, String, i64, Option<String>, Option<String>, Option<String>, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>);
 
 fn select_comments(kind: ReviewKind) -> String {
     format!(
-        "SELECT id, {}, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to, via_key FROM {}",
+        "SELECT id, {}, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to, via_key, guest_id, guest_name FROM {}",
         kind.target_column(),
         kind.comments_table()
     )
@@ -85,22 +88,25 @@ async fn to_views(state: &AppState, kind: ReviewKind, rows: Vec<CommentRow>) -> 
     let author_ids: Vec<String> = rows.iter().flat_map(|row| std::iter::once(row.3.clone()).chain(row.11.clone())).collect();
     let directory = load_people(state, &author_ids).await;
     rows.into_iter()
-        .map(|(id, target_id, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to, via_key)| CommentView {
-            author: directory.get(&user_id).cloned(),
-            assignee: assigned_to.as_ref().and_then(|assignee_id| directory.get(assignee_id).cloned()),
-            assigned_to,
-            target: ReviewTarget::new(kind, target_id),
-            id,
-            parent_id,
-            user_id,
-            content,
-            resolved: resolved != 0,
-            anchor_start,
-            anchor_end,
-            quoted_text,
-            created_at,
-            updated_at,
-            via_key,
+        .map(|(id, target_id, parent_id, user_id, content, resolved, anchor_start, anchor_end, quoted_text, created_at, updated_at, assigned_to, via_key, guest_id, guest_name)| {
+            let guest = guest_id.map(|guest_id| guest_person(&guest_id, guest_name.as_deref()));
+            CommentView {
+                user_id: guest.as_ref().map_or_else(|| user_id.clone(), |person| person.id.clone()),
+                author: guest.or_else(|| directory.get(&user_id).cloned()),
+                assignee: assigned_to.as_ref().and_then(|assignee_id| directory.get(assignee_id).cloned()),
+                assigned_to,
+                target: ReviewTarget::new(kind, target_id),
+                id,
+                parent_id,
+                content,
+                resolved: resolved != 0,
+                anchor_start,
+                anchor_end,
+                quoted_text,
+                created_at,
+                updated_at,
+                via_key,
+            }
         })
         .collect()
 }
@@ -164,10 +170,12 @@ pub async fn project_comments(state: &AppState, project_id: &str) -> Result<Vec<
     Ok(to_views(state, kind, rows).await)
 }
 
-pub async fn create_comment(state: &AppState, target: ReviewTarget, user_id: &str, via_key: Option<&str>, payload: CreateCommentRequest) -> Result<CommentView, ApiError> {
-    if !review_access(state, &target, user_id).await?.role.can_comment() {
+pub async fn create_comment(state: &AppState, target: ReviewTarget, reviewer: &Reviewer, via_key: Option<&str>, payload: CreateCommentRequest) -> Result<CommentView, ApiError> {
+    let review = reviewer_access(state, &target, reviewer).await?;
+    if !review.role.can_comment() {
         return Err(access::forbidden());
     }
+    check_anchors(&[payload.anchor_start.as_deref().unwrap_or_default(), payload.anchor_end.as_deref().unwrap_or_default()])?;
 
     let kind = target.kind();
     let content = clean_content(&payload.content)?;
@@ -180,15 +188,15 @@ pub async fn create_comment(state: &AppState, target: ReviewTarget, user_id: &st
 
     let comment_id = Uuid::new_v4().to_string();
     let statement = format!(
-        "INSERT INTO {} (id, {}, user_id, content, parent_id, anchor_start, anchor_end, quoted_text, created_at, via_key) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        "INSERT INTO {} (id, {}, user_id, content, parent_id, anchor_start, anchor_end, quoted_text, created_at, via_key, guest_id, guest_name) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
         kind.comments_table(),
         kind.target_column()
     );
     sqlx::query(sql_owned(statement))
         .bind(&comment_id)
         .bind(target.id())
-        .bind(user_id)
+        .bind(reviewer.account_id().unwrap_or(review.owner_id))
         .bind(&content)
         .bind(&parent_id)
         .bind(payload.anchor_start.filter(|_| !is_reply))
@@ -196,6 +204,8 @@ pub async fn create_comment(state: &AppState, target: ReviewTarget, user_id: &st
         .bind(quoted_text)
         .bind(chrono::Utc::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string())
         .bind(via_key)
+        .bind(reviewer.guest_id())
+        .bind(reviewer.guest_name(payload.guest_name.as_deref()))
         .execute(&state.db)
         .await
         .map_err(internal_error)?;
@@ -205,14 +215,14 @@ pub async fn create_comment(state: &AppState, target: ReviewTarget, user_id: &st
     }
 
     let created = load_comment(state, kind, &comment_id).await?;
-    crate::notifications::comments::comment_created(state, &created, user_id);
+    crate::notifications::comments::comment_created(state, &created, &reviewer.author_id());
     Ok(created)
 }
 
-pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str, user_id: &str, payload: UpdateCommentRequest) -> Result<CommentView, ApiError> {
+pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str, reviewer: &Reviewer, payload: UpdateCommentRequest) -> Result<CommentView, ApiError> {
     let comment = load_comment(state, kind, comment_id).await?;
-    let role = review_access(state, &comment.target, user_id).await?.role;
-    let is_author = comment.user_id == user_id;
+    let role = reviewer_access(state, &comment.target, reviewer).await?.role;
+    let is_author = comment.user_id == reviewer.author_id();
 
     if let Some(content) = payload.content {
         if !is_author {
@@ -228,7 +238,7 @@ pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str
     }
 
     if let Some(resolved) = payload.resolved {
-        if !role.can_comment() {
+        if !role.can_comment() || reviewer.is_guest() {
             return Err(access::forbidden());
         }
         if comment.parent_id.is_some() {
@@ -238,7 +248,8 @@ pub async fn change_comment(state: &AppState, kind: ReviewKind, comment_id: &str
     }
 
     if let Some(assignee) = payload.assigned_to {
-        assign(state, &comment, role, &assignee, user_id).await?;
+        let user_id = reviewer.account_id().ok_or_else(access::forbidden)?;
+        assign(state, &comment, role, &assignee, &user_id).await?;
     }
 
     load_comment(state, kind, comment_id).await
@@ -268,10 +279,10 @@ async fn assign(state: &AppState, comment: &CommentView, role: AccessRole, assig
     Ok(())
 }
 
-pub async fn remove_comment(state: &AppState, kind: ReviewKind, comment_id: &str, user_id: &str) -> Result<StatusCode, ApiError> {
+pub async fn remove_comment(state: &AppState, kind: ReviewKind, comment_id: &str, reviewer: &Reviewer) -> Result<StatusCode, ApiError> {
     let comment = load_comment(state, kind, comment_id).await?;
-    let role = review_access(state, &comment.target, user_id).await?.role;
-    if comment.user_id != user_id && role != AccessRole::Owner {
+    let role = reviewer_access(state, &comment.target, reviewer).await?.role;
+    if comment.user_id != reviewer.author_id() && role != AccessRole::Owner {
         return Err((StatusCode::FORBIDDEN, "Only the author or the owner can delete a comment".to_string()));
     }
 
@@ -287,35 +298,38 @@ pub async fn remove_comment(state: &AppState, kind: ReviewKind, comment_id: &str
 pub async fn get_comments(
     State(state): State<AppState>,
     Path(document_id): Path<String>,
-    SignedInUser(user_id): SignedInUser,
+    reviewer: Reviewer,
 ) -> Result<Json<Vec<CommentView>>, ApiError> {
-    review_access(&state, &ReviewTarget::Document { document_id: document_id.clone() }, &user_id).await?;
+    reviewer_access(&state, &ReviewTarget::Document { document_id: document_id.clone() }, &reviewer).await?;
     Ok(Json(document_comments(&state, &document_id).await.map_err(internal_error)?))
 }
 
 pub async fn add_comment(
     State(state): State<AppState>,
     Path(document_id): Path<String>,
-    SignedInUser(user_id): SignedInUser,
+    reviewer: Reviewer,
+    client: ClientInfo,
+    jar: SignedCookieJar,
     Json(payload): Json<CreateCommentRequest>,
-) -> Result<Json<CommentView>, ApiError> {
+) -> Result<(SignedCookieJar, Json<CommentView>), ApiError> {
     let target = ReviewTarget::Document { document_id };
-    Ok(Json(create_comment(&state, target, &user_id, None, payload).await?))
+    let jar = reviewer.admit(&client, jar)?;
+    Ok((jar, Json(create_comment(&state, target, &reviewer, None, payload).await?)))
 }
 
 pub async fn update_comment(
     State(state): State<AppState>,
     Path(comment_id): Path<String>,
-    SignedInUser(user_id): SignedInUser,
+    reviewer: Reviewer,
     Json(payload): Json<UpdateCommentRequest>,
 ) -> Result<Json<CommentView>, ApiError> {
-    Ok(Json(change_comment(&state, ReviewKind::Document, &comment_id, &user_id, payload).await?))
+    Ok(Json(change_comment(&state, ReviewKind::Document, &comment_id, &reviewer, payload).await?))
 }
 
 pub async fn delete_comment(
     State(state): State<AppState>,
     Path(comment_id): Path<String>,
-    SignedInUser(user_id): SignedInUser,
+    reviewer: Reviewer,
 ) -> Result<StatusCode, ApiError> {
-    remove_comment(&state, ReviewKind::Document, &comment_id, &user_id).await
+    remove_comment(&state, ReviewKind::Document, &comment_id, &reviewer).await
 }

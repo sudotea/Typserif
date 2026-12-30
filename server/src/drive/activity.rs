@@ -4,6 +4,8 @@ use std::sync::{LazyLock, Mutex};
 use crate::db::{sql, timestamp_now};
 use crate::AppState;
 
+pub const GUEST_EDITOR: &str = "guest";
+
 static LIVE_EDITORS: LazyLock<Mutex<HashMap<String, String>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 static EDITORS_SINCE_VERSION: LazyLock<Mutex<HashMap<String, BTreeSet<String>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
@@ -13,6 +15,14 @@ pub fn note_live_edit(room_id: &str, user_id: &str) {
     drop(editors);
     let mut pending = EDITORS_SINCE_VERSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     pending.entry(room_id.to_string()).or_default().insert(user_id.to_string());
+}
+
+pub fn note_guest_edit(room_id: &str) {
+    let mut editors = LIVE_EDITORS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    editors.remove(room_id);
+    drop(editors);
+    let mut pending = EDITORS_SINCE_VERSION.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    pending.entry(room_id.to_string()).or_default().insert(GUEST_EDITOR.to_string());
 }
 
 pub fn take_editors_since_version(room_id: &str) -> BTreeSet<String> {

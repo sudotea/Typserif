@@ -19,9 +19,9 @@
 	import MathQuickAdd from './insert/MathQuickAdd.svelte';
 	import EditorBar from './EditorBar.svelte';
 
-	let { readOnly, uploadImage, canComment = false, unsharedFileCount = 0, onOpenAssets = undefined }: {
+	let { readOnly, uploadImage = undefined, canComment = false, unsharedFileCount = 0, onOpenAssets = undefined }: {
 		readOnly: boolean;
-		uploadImage: (file: File) => Promise<string | null>;
+		uploadImage?: (file: File) => Promise<string | null>;
 		canComment?: boolean;
 		unsharedFileCount?: number;
 		onOpenAssets?: () => void;
@@ -56,7 +56,7 @@
 		const input = event.target as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file) return;
+		if (!file || !uploadImage) return;
 
 		uploadImage(file)
 			.then((fileName) => {
@@ -114,8 +114,10 @@
 			<ToolbarButton icon="mdi:format-list-bulleted" title="Bullet List" onclick={() => list('itemize')} />
 			<ToolbarButton icon="mdi:format-list-numbered" title="Numbered List" onclick={() => list('enumerate')} />
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
-			<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*" />
-			<ToolbarButton icon="mdi:image-plus" title="Upload image as figure" onclick={() => fileInput?.click()} />
+			{#if uploadImage}
+				<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*" />
+				<ToolbarButton icon="mdi:image-plus" title="Upload image as figure" onclick={() => fileInput?.click()} />
+			{/if}
 			<button
 				onclick={toggleInsertMenu}
 				class="flex items-center gap-0.5 p-1.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)] rounded transition-colors"

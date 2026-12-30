@@ -1,6 +1,7 @@
 <script lang="ts">
     import { editorViewStore } from '#lib/ts/store';
-    import { insertDialogStore } from '#lib/ts/editor/insert-dialog';
+    import { userStore } from '#lib/ts/account/auth';
+    import { canUseDialog, insertDialogStore } from '#lib/ts/editor/insert-dialog';
     import { insertAtCursor, insertBlock, relativePathTo } from '#lib/ts/editor/insert';
     import { symbolCategories, type PickerCharacter } from '#lib/ts/editor/symbols';
     import { emojiCategories } from '#lib/ts/editor/emoji';
@@ -12,6 +13,7 @@
     import PromptModal from '#lib/components/PromptModal.svelte';
     import { imageFileName } from '#lib/ts/drawing/image-copies';
     import { attachImagePaste } from '#lib/ts/editor/image-paste';
+    import { showToast } from '#lib/ts/ui/toasts';
     import FigureGridModal from './FigureGridModal.svelte';
     import NotationModal from './NotationModal.svelte';
     import { openFiles } from '#lib/ts/collab/yjs-project';
@@ -21,12 +23,13 @@
     import InsertDocumentModal from './InsertDocumentModal.svelte';
     import CharacterPickerModal from './CharacterPickerModal.svelte';
 
-    let { docId = undefined, imageLibrary, imageFormat, dataFiles = undefined, activePath = '' }: {
+    let { docId = undefined, imageLibrary, imageFormat, dataFiles = undefined, activePath = '', canUpload = true }: {
         docId?: string;
         imageLibrary: ImageLibrary;
         imageFormat: ImageCodeFormat;
         dataFiles?: DataFileStore;
         activePath?: string;
+        canUpload?: boolean;
     } = $props();
 
     let resolvedImageFormat: ImageCodeFormat = $derived(activePath
@@ -37,8 +40,20 @@
     $effect(() => {
         const view = $editorViewStore;
         if (!view) return;
-        return attachImagePaste(view, imageLibrary, resolvedImageFormat);
+        return attachImagePaste(view, imageLibrary, resolvedImageFormat, canUpload ? undefined : askToSignIn);
     });
+
+    let openDialog = $derived($insertDialogStore && canUseDialog($insertDialogStore, !!$userStore, canUpload) ? $insertDialogStore : null);
+
+    $effect(() => {
+        if (!$insertDialogStore || openDialog) return;
+        askToSignIn();
+        close();
+    });
+
+    function askToSignIn() {
+        showToast({ message: 'Sign in to add images, files, drawings and documents here.' });
+    }
 
     function close() {
         insertDialogStore.set(null);
@@ -113,19 +128,19 @@
     }
 </script>
 
-{#if $insertDialogStore === 'image'}
+{#if openDialog === 'image'}
     <InsertImageModal library={imageLibrary} format={resolvedImageFormat} onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'table'}
+{:else if openDialog === 'table'}
     <InsertTableModal onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'table-editor' && tableGrid}
+{:else if openDialog === 'table-editor' && tableGrid}
     <TableEditorModal grid={tableGrid} editing={foundTable !== null} onSave={saveTable} onClose={close} />
-{:else if $insertDialogStore === 'data-table' && dataFiles}
+{:else if openDialog === 'data-table' && dataFiles}
     <DataTableModal store={dataFiles} syntax={tableSyntax} {activePath} onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'figure-grid'}
+{:else if openDialog === 'figure-grid'}
     <FigureGridModal source={gridImageSource(imageLibrary, resolvedImageFormat, tableSyntax)} syntax={tableSyntax} documentText={$editorViewStore?.state.doc.toString() ?? ''} onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'notation'}
+{:else if openDialog === 'notation'}
     <NotationModal loadTexts={mathTexts} syntax={tableSyntax} onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'new-drawing'}
+{:else if openDialog === 'new-drawing'}
     <PromptModal
         title="New drawing"
         label="Drawing title"
@@ -135,10 +150,10 @@
         onsubmit={createDrawing}
         onclose={close}
     />
-{:else if $insertDialogStore === 'document' && docId}
+{:else if openDialog === 'document' && docId}
     <InsertDocumentModal currentDocId={docId} onInsert={insertAsBlock} onClose={close} />
-{:else if $insertDialogStore === 'symbol'}
+{:else if openDialog === 'symbol'}
     <CharacterPickerModal title="Insert symbol" icon="mdi:omega" categories={symbolCategories} onPick={pickCharacter} onClose={close} />
-{:else if $insertDialogStore === 'emoji'}
+{:else if openDialog === 'emoji'}
     <CharacterPickerModal title="Insert emoji" icon="mdi:emoticon-happy-outline" categories={emojiCategories} onPick={pickCharacter} onClose={close} />
 {/if}

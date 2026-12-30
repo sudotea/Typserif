@@ -80,6 +80,7 @@
 
 	let isViewer = $derived(role === 'viewer');
 	let canEdit = $derived(role === 'owner' || role === 'editor');
+	let canUseHistory = $derived(canEdit && !!$userStore);
 	let isOwner = $derived(role === 'owner');
 	let directEditing = $derived(canEdit && !$suggestingModeStore);
 	const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -189,8 +190,8 @@
 			makeCopy: $userStore ? makeCopy : undefined,
 			rename: isOwner ? () => { renameName = projectName; showRenameModal = true; } : undefined,
 			downloadArchive: () => downloadProject(projectId),
-			openHistory: canEdit ? openHistory : undefined,
-			saveVersion: canEdit ? handleSaveVersion : undefined
+			openHistory: canUseHistory ? openHistory : undefined,
+			saveVersion: canUseHistory ? handleSaveVersion : undefined
 		});
 		return untrack(() => registerPageActions(actions));
 	});
@@ -205,7 +206,7 @@
 	$effect(() => () => clearTimeout(saveStatusTimer));
 
 	async function handleSaveVersion() {
-		if (!canEdit || saveStatus === 'saving') return;
+		if (!canUseHistory || saveStatus === 'saving') return;
 		saveStatus = 'saving';
 		await formatBeforeSave($editorViewStore);
 		try {
@@ -298,9 +299,11 @@
 								{/if}
 								{#if canEdit}
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
-									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
-									<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
-									<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
+									{#if canUseHistory}
+										<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
+										<button onclick={() => { activeMenu = null; openHistory(); }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center gap-2"><Icon icon="mdi:history" class="text-base" /> Version History</button>
+										<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
+									{/if}
 									<div class="h-px bg-[var(--theme-border)] my-1"></div>
 									{#if isOwner}
 										<button onclick={() => { activeMenu = null; renameName = projectName; showRenameModal = true; }} class="w-full text-left px-4 py-1.5 text-sm hover:bg-[var(--theme-border)]">Rename</button>

@@ -31,7 +31,13 @@ Under **General access**, choose **Viewer**, **Suggester** or **Editor** to let 
 - **Expires**: after this date and time the link stops working. Pages already open through it are disconnected within about a minute.
 - Choose **Off** to stop the link working.
 
-Choose **Save link settings** to apply changes. Visitors need to sign in to comment or suggest.
+Choose **Save link settings** to apply changes.
+
+With a **Suggester** or **Editor** link, visitors can comment and suggest changes without an account. They can type a name, which shows as `Ana (guest)`, or stay **Anonymous**. They can change and delete their own comments from the same browser, but cannot resolve threads, assign them or mention people. The owner can delete any comment. Visitors with a **Viewer** link do not see comments.
+
+With an **Editor** link, visitors can also change text and drawings. When they leave, an automatic version is saved as **Anonymous**. The version history, making new drawings, and uploading images or files to a single document need an account. Uploads to projects do not.
+
+One address can post up to 120 comments and suggestions an hour without an account. Behind a reverse proxy, set [`TRUST_PROXY_HEADERS`](../self-hosting/reverse-proxy.md), otherwise all visitors share one limit.
 
 ## Public links
 

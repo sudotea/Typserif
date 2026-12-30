@@ -2,6 +2,7 @@ import { get, writable } from 'svelte/store';
 import type { PersonSummary } from '../sharing/people';
 import { anchorRange, type AnchoredRange } from './anchors';
 import { commentsSidebarOpen, editorViewStore } from '../store';
+import { guestName, rememberGuest } from './guest';
 import { announceReviewChange } from './live';
 import { activeSource, createUrl, currentReviewTarget, itemUrl, listUrl, type ReviewTarget } from './target';
 
@@ -60,11 +61,13 @@ export async function createComment(
             parent_id: options.parentId ?? null,
             anchor_start: options.pending?.anchor_start ?? null,
             anchor_end: options.pending?.anchor_end ?? null,
-            quoted_text: options.pending?.quoted_text ?? null
+            quoted_text: options.pending?.quoted_text ?? null,
+            guest_name: guestName()
         })
     });
     if (!res.ok) throw new Error(await errorText(res, 'Failed to post the comment.'));
     const created: CommentView = await res.json();
+    rememberGuest(created.user_id);
     announceReviewChange();
     await loadComments(target);
     return created;

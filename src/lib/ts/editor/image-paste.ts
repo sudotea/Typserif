@@ -48,11 +48,12 @@ async function uploadAndInsert(view: EditorView, files: File[], position: number
     view.dispatch({ changes: { ...range, insert: lines.join('\n') }, userEvent: 'input.paste' });
 }
 
-export function attachImagePaste(view: EditorView, library: ImageLibrary, format: ImageCodeFormat): () => void {
+export function attachImagePaste(view: EditorView, library: ImageLibrary, format: ImageCodeFormat, refuse?: () => void): () => void {
     const handlePaste = (event: ClipboardEvent) => {
         const files = imageFiles(event.clipboardData?.files);
         if (files.length === 0 || view.state.readOnly) return;
         event.preventDefault();
+        if (refuse) return refuse();
         const selection = view.state.selection.main;
         if (!selection.empty) view.dispatch({ changes: { from: selection.from, to: selection.to }, selection: { anchor: selection.from } });
         uploadAndInsert(view, files, view.state.selection.main.head, library, format);
@@ -62,6 +63,7 @@ export function attachImagePaste(view: EditorView, library: ImageLibrary, format
         const files = imageFiles(event.dataTransfer?.files);
         if (files.length === 0 || view.state.readOnly) return;
         event.preventDefault();
+        if (refuse) return refuse();
         const position = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
         uploadAndInsert(view, files, position, library, format);
     };

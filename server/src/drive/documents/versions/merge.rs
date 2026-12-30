@@ -44,7 +44,7 @@ pub fn can_merge(latest: &LatestVersion, version: &NewVersion<'_>) -> bool {
     if !is_plain_auto_save(version.kind, version.label) || !is_plain_auto_save(&latest.kind, latest.label.as_deref()) {
         return false;
     }
-    started_recently(&latest.created_at)
+    version.author.may_extend(&latest.editor_ids) && started_recently(&latest.created_at)
 }
 
 pub fn started_recently(created_at: &str) -> bool {

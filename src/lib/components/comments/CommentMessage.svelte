@@ -5,6 +5,7 @@
     import { userStore } from '#lib/ts/account/auth';
     import { formatTimestamp } from '#lib/ts/drive/item-info';
     import type { CommentView } from '#lib/ts/review/comments';
+    import { reviewerIdStore } from '#lib/ts/review/guest';
     import { messageParts } from '#lib/ts/review/mentions';
 
     interface ResolveAction {
@@ -24,7 +25,7 @@
     } = $props();
 
     let editing = $state(false);
-    let isAuthor = $derived($userStore?.id === comment.user_id);
+    let isAuthor = $derived($reviewerIdStore === comment.user_id);
     let fallbackPerson = $derived({ id: comment.user_id, name: 'Someone', avatar_url: null });
     let actionButton = 'rounded p-1 text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]';
 

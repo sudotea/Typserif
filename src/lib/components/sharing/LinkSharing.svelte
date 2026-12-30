@@ -65,6 +65,10 @@
             </select>
         </div>
 
+        {#if publicRole === 'suggester' || publicRole === 'editor'}
+            <p class="text-xs text-[var(--color-ink-muted)]">Visitors can comment and suggest changes without an account, and see the comments of others.</p>
+        {/if}
+
         {#if canManage && publicRole !== 'none'}
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="text-xs text-[var(--color-ink-muted)]">

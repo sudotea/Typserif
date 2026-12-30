@@ -1,4 +1,5 @@
 import { get, writable } from 'svelte/store';
+import { guestName, rememberGuest } from './guest';
 import { announceReviewChange } from './live';
 import type * as Y from 'yjs';
 import type { PersonSummary } from '../sharing/people';
@@ -48,10 +49,12 @@ export async function createSuggestion(target: ReviewTarget, content: Suggestion
     const res = await fetch(createUrl(target, 'suggestions'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...content, note: null })
+        body: JSON.stringify({ ...content, note: null, guest_name: guestName() })
     });
     if (!res.ok) throw new Error(await errorText(res, 'Failed to save the suggestion.'));
-    return res.json();
+    const created: SuggestionView = await res.json();
+    rememberGuest(created.user_id);
+    return created;
 }
 
 const CONFLICT_STATUS = 409;

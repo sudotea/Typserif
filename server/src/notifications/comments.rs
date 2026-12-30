@@ -10,6 +10,7 @@ use crate::db::{sql, sql_owned};
 use crate::drive::comments::CommentView;
 use crate::drive::people::{load_people, PersonSummary};
 use crate::drive::review_target::{project_of_file, review_access, ReviewKind, ReviewTarget};
+use crate::drive::reviewer::is_guest_author;
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
@@ -58,7 +59,7 @@ async fn can_read(state: &AppState, target: &ReviewTarget, user_id: &str) -> boo
 }
 
 async fn thread_people(state: &AppState, kind: ReviewKind, root_id: &str) -> Vec<String> {
-    let statement = format!("SELECT DISTINCT user_id FROM {} WHERE id = $1 OR parent_id = $1", kind.comments_table());
+    let statement = format!("SELECT DISTINCT user_id FROM {} WHERE (id = $1 OR parent_id = $1) AND guest_id IS NULL", kind.comments_table());
     sqlx::query_as::<_, (String,)>(sql_owned(statement))
         .bind(root_id)
         .fetch_all(&state.db)
@@ -89,7 +90,8 @@ async fn send_comment_notifications(state: AppState, comment: CommentView, actor
     }
     let mut notified: HashSet<String> = HashSet::from([actor_id.clone()]);
 
-    for mention in mentions::parse(&comment.content) {
+    let mentioned = if is_guest_author(&actor_id) { Vec::new() } else { mentions::parse(&comment.content) };
+    for mention in mentioned {
         let user_id = mention.user_id.to_string();
         if notified.contains(&user_id) || !can_read(&state, &comment.target, &user_id).await {
             continue;

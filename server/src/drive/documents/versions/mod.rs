@@ -5,7 +5,7 @@ pub mod pages;
 mod restore;
 pub mod retention;
 
-pub use author::VersionAuthor;
+pub use author::{credits, VersionAuthor};
 pub use history::{current_text, find_version, list_versions, save_when_leaving, split_ids, VersionView, KIND_AUTO, KIND_MANUAL, KIND_RESTORE};
 pub use merge::{is_plain_auto_save, started_recently};
 pub use restore::restore;

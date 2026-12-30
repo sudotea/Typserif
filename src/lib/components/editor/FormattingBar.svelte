@@ -7,16 +7,17 @@
 	import { replaceSelection, uploadDocumentFile } from '#lib/ts/editor/document-uploads';
 	import EditorBar from './EditorBar.svelte';
 	import { currentHeadingLevel, insertQuote, openFind, openReplace, setHeadingLevel, wrapSelection } from '#lib/ts/editor/insert';
-	import { insertDialogStore, insertOptions } from '#lib/ts/editor/insert-dialog';
+	import { availableInsertOptions, insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import { insertTypstSetting } from '#lib/ts/editor/typst-settings';
 	import { startCommentOnSelection } from '#lib/ts/review/comments';
 	import ToolbarButton from './ToolbarButton.svelte';
 	import MathQuickAdd from './insert/MathQuickAdd.svelte';
 	import { withShortcut } from '#lib/ts/editor/keybinds/keybinds-store';
 
-	let { docId, readOnly, canComment, unsharedFileCount, onOpenAssets, onOpenPageSettings }: {
+	let { docId, readOnly, canUpload, canComment, unsharedFileCount, onOpenAssets, onOpenPageSettings }: {
 		docId?: string;
 		readOnly: boolean;
+		canUpload: boolean;
 		canComment: boolean;
 		unsharedFileCount: number;
 		onOpenAssets: () => void;
@@ -133,8 +134,10 @@
 			<ToolbarButton icon="mdi:format-list-bulleted" title="Bullet List" onclick={() => format('- ', '', 'List item')} />
 			<ToolbarButton icon="mdi:format-list-numbered" title="Numbered List" onclick={() => format('+ ', '', 'Numbered item')} />
 			<div class="w-px h-4 mx-1 bg-[var(--color-line)]"></div>
-			<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*,.ttf,.otf" />
-			<ToolbarButton icon="mdi:image-plus" title="Upload Image / Font" onclick={() => fileInput?.click()} />
+			{#if canUpload}
+				<input type="file" bind:this={fileInput} onchange={handleUpload} class="hidden" accept="image/*,.ttf,.otf" />
+				<ToolbarButton icon="mdi:image-plus" title="Upload Image / Font" onclick={() => fileInput?.click()} />
+			{/if}
 			<div class="relative">
 				<button
 					onclick={toggleInsertMenu}
@@ -205,7 +208,7 @@
 
 {#if insertMenuPosition}
 	<div class="fixed z-[100] w-44 rounded-xl border border-[var(--theme-border)] bg-[var(--theme-bg)] py-1 shadow-xl" style="top: {insertMenuPosition.top}px; left: {insertMenuPosition.left}px;">
-		{#each insertOptions as option (option.dialog)}
+		{#each availableInsertOptions(canUpload) as option (option.dialog)}
 			<button onclick={() => { insertMenuPosition = null; insertDialogStore.set(option.dialog); }} class="flex w-full items-center gap-2 px-4 py-1.5 text-left text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">
 				<Icon icon={option.icon} class="text-base" />
 				{option.label}

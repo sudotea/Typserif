@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use crate::db::{sql, sql_owned};
 use crate::drive::people::{load_people, PersonSummary};
-use crate::drive::documents::versions::{is_plain_auto_save, split_ids, started_recently, VersionAuthor, KIND_AUTO};
+use crate::drive::documents::versions::{credits, is_plain_auto_save, split_ids, started_recently, VersionAuthor, KIND_AUTO};
 use crate::AppState;
 
 use super::snapshot::{self, Snapshot};
@@ -63,13 +63,10 @@ async fn to_views(state: &AppState, rows: Vec<VersionRow>) -> Vec<ProjectVersion
 
     rows.into_iter()
         .map(|row| {
-            let mut editor_list = split_ids(&row.editor_ids);
-            if editor_list.is_empty() {
-                editor_list.push(row.user_id.clone());
-            }
+            let credited = credits(&directory, &row.user_id, &row.editor_ids);
             ProjectVersionView {
-                author: directory.get(&row.user_id).cloned(),
-                editors: editor_list.iter().filter_map(|editor_id| directory.get(editor_id).cloned()).collect(),
+                author: credited.author,
+                editors: credited.editors,
                 id: row.id,
                 project_id: row.project_id,
                 created_at: row.created_at,
@@ -116,6 +113,7 @@ async fn latest_row(state: &AppState, project_id: &str) -> Result<Option<Version
 fn can_merge(latest: &VersionRow, version: &NewProjectVersion<'_>) -> bool {
     is_plain_auto_save(version.kind, version.label)
         && is_plain_auto_save(&latest.kind, latest.label.as_deref())
+        && version.author.may_extend(&latest.editor_ids)
         && started_recently(&latest.created_at)
 }
 
@@ -130,7 +128,7 @@ pub async fn save_version(state: &AppState, version: NewProjectVersion<'_>, snap
     }
 
     let mut editors = crate::drive::activity::take_editors_in_rooms_starting_with(&format!("project:{}:", version.project_id));
-    editors.insert(version.author.user_id.to_string());
+    editors.insert(version.author.editor_id().to_string());
 
     let mut transaction = state.db.begin().await?;
     let version_id = match latest.filter(|latest| can_merge(latest, &version)) {
@@ -181,13 +179,13 @@ pub async fn save_version(state: &AppState, version: NewProjectVersion<'_>, snap
     Ok(Some(version_id))
 }
 
-pub async fn save_when_leaving(state: &AppState, project_id: &str, user_id: &str) {
+pub async fn save_when_leaving(state: &AppState, project_id: &str, author: VersionAuthor<'_>) {
     if !super::settings::load(state).await.automatic_versions {
         return;
     }
     let result = match snapshot::capture(state, project_id).await {
         Ok(snapshot) => {
-            let version = NewProjectVersion { project_id, author: VersionAuthor::person(user_id), kind: KIND_AUTO, label: None };
+            let version = NewProjectVersion { project_id, author, kind: KIND_AUTO, label: None };
             save_version(state, version, &snapshot).await.map(|_| ())
         }
         Err(error) => Err(error),

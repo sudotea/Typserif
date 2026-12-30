@@ -1,7 +1,7 @@
 <script lang="ts">
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
     import PersonAvatar from '#lib/components/people/PersonAvatar.svelte';
-    import { userStore } from '#lib/ts/account/auth';
+    import { reviewerIdStore } from '#lib/ts/review/guest';
     import { formatTimestamp } from '#lib/ts/drive/item-info';
     import type { SuggestionView } from '#lib/ts/review/suggestions';
 
@@ -20,7 +20,7 @@
     let busy = $state(false);
     let errorMessage = $state('');
     let cardElement = $state<HTMLElement | null>(null);
-    let isAuthor = $derived($userStore?.id === suggestion.user_id);
+    let isAuthor = $derived($reviewerIdStore === suggestion.user_id);
     let fallbackPerson = $derived({ id: suggestion.user_id, name: 'Someone', avatar_url: null });
 
     const statusLabels: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', withdrawn: 'Withdrawn' };

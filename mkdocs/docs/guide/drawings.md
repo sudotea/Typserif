@@ -12,7 +12,7 @@ In the drive, choose **New** and then **Drawing**. Drawings live in your drive l
 
 ### Library
 
-Excalidraw's library panel keeps shapes you reuse. Your library is saved with your account, so it is the same on every device. Drawings in a team space use the team's library instead, shared with everyone in the team; members who are not viewers can add to it.
+Excalidraw's library panel keeps shapes you reuse. Your library is saved with your account, so it is the same on every device. Without an account it is kept in your browser only. Drawings in a team space use the team's library instead, shared with everyone in the team; members who are not viewers can add to it.
 
 ## Drawing together
 

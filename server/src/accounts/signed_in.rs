@@ -19,7 +19,7 @@ fn not_logged_in() -> (StatusCode, String) {
     (StatusCode::UNAUTHORIZED, "Not logged in".to_string())
 }
 
-fn is_desktop_route(parts: &Parts) -> bool {
+pub fn is_desktop_route(parts: &Parts) -> bool {
     let path = parts.extensions.get::<OriginalUri>().map_or_else(|| parts.uri.path(), |original| original.0.path());
     path.starts_with(DESKTOP_ROUTE_PREFIX)
 }

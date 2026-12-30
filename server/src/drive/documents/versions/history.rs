@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::db::{sql, sql_owned};
 use crate::drive::people::{load_people, PersonSummary};
-use super::author::VersionAuthor;
+use super::author::{credits, VersionAuthor};
 use super::merge::{can_merge, latest_version, merge_into};
 use crate::realtime::live_documents;
 use crate::AppState;
@@ -50,15 +50,12 @@ async fn to_views(state: &AppState, rows: Vec<VersionRow>) -> Vec<VersionView> {
 
     rows.into_iter()
         .map(|(id, document_id, user_id, content, created_at, updated_at, kind, label, editor_ids, via_key)| {
-            let mut editor_list = split_ids(&editor_ids);
-            if editor_list.is_empty() {
-                editor_list.push(user_id.clone());
-            }
+            let credited = credits(&directory, &user_id, &editor_ids);
             VersionView {
                 id,
                 document_id,
-                author: directory.get(&user_id).cloned(),
-                editors: editor_list.iter().filter_map(|editor_id| directory.get(editor_id).cloned()).collect(),
+                author: credited.author,
+                editors: credited.editors,
                 content,
                 created_at,
                 updated_at,
@@ -121,7 +118,7 @@ pub async fn save_version(state: &AppState, version: NewVersion<'_>) -> Result<O
 
     let room_id = live_documents::document_room(version.document_id);
     let mut editors = crate::drive::activity::take_editors_since_version(&room_id);
-    editors.insert(version.author.user_id.to_string());
+    editors.insert(version.author.editor_id().to_string());
 
     if let Some(latest) = latest.filter(|latest| can_merge(latest, &version)) {
         merge_into(state, &latest, &version, editors).await?;
@@ -166,11 +163,11 @@ pub async fn current_snapshot(state: &AppState, document_id: &str) -> Option<Str
     }
 }
 
-pub async fn save_when_leaving(state: &AppState, document_id: &str, user_id: &str) {
+pub async fn save_when_leaving(state: &AppState, document_id: &str, author: VersionAuthor<'_>) {
     let Some(content) = current_snapshot(state, document_id).await else {
         return;
     };
-    let version = NewVersion { document_id, author: VersionAuthor::person(user_id), content: &content, kind: KIND_AUTO, label: None };
+    let version = NewVersion { document_id, author, content: &content, kind: KIND_AUTO, label: None };
     if let Err(error) = save_version(state, version).await {
         tracing::warn!("could not save a version of {document_id}: {error}");
     }

@@ -16,6 +16,7 @@ use crate::api::text::item::TextItem;
 use crate::api::text::place::Place;
 use crate::drive::comments::{self, CommentView, CreateCommentRequest, UpdateCommentRequest};
 use crate::drive::review_target::ReviewKind;
+use crate::drive::reviewer::Reviewer;
 use crate::realtime::review_signal::review_changed;
 use crate::realtime::text_positions::TextPositions;
 use crate::AppState;
@@ -93,7 +94,7 @@ pub async fn list_project_comments(
 }
 
 async fn create(state: &AppState, caller: &ApiCaller, client: &ClientInfo, item: &TextItem, request: CreateCommentRequest) -> Result<(StatusCode, Json<CommentView>), Response> {
-    let created = comments::create_comment(state, item.target.clone(), &caller.user_id, Some(&caller.key_name), request)
+    let created = comments::create_comment(state, item.target.clone(), &Reviewer::Account(caller.user_id.clone()), Some(&caller.key_name), request)
         .await
         .map_err(IntoResponse::into_response)?;
     review_changed(state, &item.room_id, item.project_id.as_deref()).await;
@@ -107,7 +108,7 @@ async fn add(state: &AppState, caller: &ApiCaller, client: &ClientInfo, item: &T
         Some(anchored) => (Some(anchored.anchors.start), Some(anchored.anchors.end), Some(anchored.text)),
         None => (None, None, None),
     };
-    create(state, caller, client, item, CreateCommentRequest { content: payload.content, parent_id: None, anchor_start, anchor_end, quoted_text }).await
+    create(state, caller, client, item, CreateCommentRequest { content: payload.content, parent_id: None, anchor_start, anchor_end, quoted_text, guest_name: None }).await
 }
 
 pub async fn add_document_comment(
@@ -149,7 +150,7 @@ pub async fn add_reply(
 ) -> Result<(StatusCode, Json<CommentView>), Response> {
     let caller = authenticate_write(&state, &headers, REVIEWING).await?;
     let (_, item) = find_comment(&state, &caller, &comment_id).await?;
-    let request = CreateCommentRequest { content: payload.content, parent_id: Some(comment_id), anchor_start: None, anchor_end: None, quoted_text: None };
+    let request = CreateCommentRequest { content: payload.content, parent_id: Some(comment_id), anchor_start: None, anchor_end: None, quoted_text: None, guest_name: None };
     create(&state, &caller, &client, &item, request).await
 }
 
@@ -163,7 +164,7 @@ pub async fn change(
     let caller = authenticate_write(&state, &headers, REVIEWING).await?;
     let (found, item) = find_comment(&state, &caller, &comment_id).await?;
     let request = UpdateCommentRequest { content: payload.content, resolved: payload.resolved, assigned_to: None };
-    let changed = comments::change_comment(&state, found.kind, &comment_id, &caller.user_id, request)
+    let changed = comments::change_comment(&state, found.kind, &comment_id, &Reviewer::Account(caller.user_id.clone()), request)
         .await
         .map_err(IntoResponse::into_response)?;
     review_changed(&state, &item.room_id, item.project_id.as_deref()).await;
@@ -182,7 +183,7 @@ pub async fn remove(
     if found.author_id != caller.user_id {
         return Err((StatusCode::FORBIDDEN, "Only your own comments can be deleted through the API").into_response());
     }
-    let status = comments::remove_comment(&state, found.kind, &comment_id, &caller.user_id).await.map_err(IntoResponse::into_response)?;
+    let status = comments::remove_comment(&state, found.kind, &comment_id, &Reviewer::Account(caller.user_id.clone())).await.map_err(IntoResponse::into_response)?;
     review_changed(&state, &item.room_id, item.project_id.as_deref()).await;
     caller.record(&state, &client, "api_key.comment_delete", &comment_id).await;
     Ok(status)

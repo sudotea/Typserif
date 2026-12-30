@@ -68,7 +68,7 @@ struct KeyRow {
 
 impl ApiCaller {
     pub fn version_author(&self) -> VersionAuthor<'_> {
-        VersionAuthor { user_id: &self.user_id, via_key: Some(&self.key_name) }
+        VersionAuthor::key(&self.user_id, &self.key_name)
     }
 
     pub fn may_use_document(&self, document_id: &str, folder_id: Option<&str>) -> bool {

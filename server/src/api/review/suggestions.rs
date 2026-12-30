@@ -15,6 +15,7 @@ use crate::api::text::item::TextItem;
 use crate::api::text::place::{OffsetUnit, Place};
 use crate::api::text::with_unix_line_ends;
 use crate::drive::review_target::ReviewKind;
+use crate::drive::reviewer::Reviewer;
 use crate::drive::suggestions::{self, CreateSuggestionRequest, SuggestionView, UpdateSuggestionRequest, ACCEPTED, PENDING, REJECTED, WITHDRAWN};
 use crate::realtime::review_signal::review_changed;
 use crate::realtime::text_positions::TextPositions;
@@ -88,8 +89,9 @@ async fn add(state: &AppState, caller: &ApiCaller, client: &ClientInfo, item: &T
         original_text: anchored.text,
         replacement_text: with_unix_line_ends(&payload.replacement),
         note: payload.note,
+        guest_name: None,
     };
-    let created = suggestions::create_suggestion_for(state, item.target.clone(), &caller.user_id, Some(&caller.key_name), request)
+    let created = suggestions::create_suggestion_for(state, item.target.clone(), &Reviewer::Account(caller.user_id.clone()), Some(&caller.key_name), request)
         .await
         .map_err(IntoResponse::into_response)?;
     review_changed(state, &item.room_id, item.project_id.as_deref()).await;
@@ -143,7 +145,7 @@ async fn accept(state: &AppState, caller: &ApiCaller, item: &TextItem, kind: Rev
         content: None,
         expected_replacement_text: Some(suggestion.replacement_text.clone()),
     };
-    let accepted = suggestions::change_suggestion(state, kind, suggestion_id, &caller.user_id, request)
+    let accepted = suggestions::change_suggestion(state, kind, suggestion_id, &Reviewer::Account(caller.user_id.clone()), request)
         .await
         .map_err(IntoResponse::into_response)?;
     let added_bytes = edit.insert.len().saturating_sub(edit.expected.len());
@@ -175,7 +177,7 @@ pub async fn change(
         accept(&state, &caller, &item, found.kind, &suggestion_id).await?
     } else {
         let request = UpdateSuggestionRequest { status: Some(payload.status.clone()), content: None, expected_replacement_text: None };
-        suggestions::change_suggestion(&state, found.kind, &suggestion_id, &caller.user_id, request)
+        suggestions::change_suggestion(&state, found.kind, &suggestion_id, &Reviewer::Account(caller.user_id.clone()), request)
             .await
             .map_err(IntoResponse::into_response)?
     };

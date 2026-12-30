@@ -5,6 +5,7 @@
     import ConfirmModal from '#lib/components/ConfirmModal.svelte';
     import CommentThreadCard from './CommentThreadCard.svelte';
     import CommentComposer from './CommentComposer.svelte';
+    import GuestNameField from './GuestNameField.svelte';
     import SuggestionsList from '#lib/components/suggestions/SuggestionsList.svelte';
     import { userStore } from '#lib/ts/account/auth';
     import { loadMentionablePeople } from '#lib/ts/review/mentions';
@@ -215,6 +216,10 @@
             {/each}
         {/if}
     </div>
+
+    {#if canComment && !$userStore}
+        <GuestNameField />
+    {/if}
 
     {#if canStartThread && filter !== 'suggestions'}
         <div class="border-t border-[var(--theme-border)] p-4">

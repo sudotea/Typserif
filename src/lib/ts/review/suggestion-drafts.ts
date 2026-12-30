@@ -1,7 +1,8 @@
 import { get, writable } from 'svelte/store';
 import type { EditorState } from '@codemirror/state';
-import { userStore } from '../account/auth';
+import { showToast } from '../ui/toasts';
 import { anchorRange, resolveRange, type AnchoredRange } from './anchors';
+import { reviewerIdStore } from './guest';
 import { activeSource, currentReviewTarget, inActiveFile, type ReviewSource, type ReviewTarget } from './target';
 import {
     createSuggestion,
@@ -106,8 +107,17 @@ async function persistSafely(owner: DraftOwner) {
     }
 }
 
+function keepUnsavedDraft(owner: DraftOwner, error: Error) {
+    console.error('Failed to save suggestion', error);
+    if (!current && currentReviewTarget() === owner.target) {
+        current = owner;
+        publish();
+    }
+    showToast({ message: `Your suggestion was not saved. ${error.message}` });
+}
+
 function queueSave(owner: DraftOwner) {
-    saveQueue = saveQueue.then(() => persistSafely(owner)).catch((error) => console.error('Failed to save suggestion', error));
+    saveQueue = saveQueue.then(() => persistSafely(owner)).catch((error) => keepUnsavedDraft(owner, error as Error));
 }
 
 suggestionsStore.subscribe((suggestions) => {
@@ -145,7 +155,7 @@ function activeContext() {
 }
 
 function ownPendingSuggestions(target: ReviewTarget): SuggestionView[] {
-    const userId = get(userStore)?.id;
+    const userId = get(reviewerIdStore);
     if (!userId) return [];
     return get(suggestionsStore).filter(
         (suggestion) => suggestion.status === 'pending' && suggestion.user_id === userId && inActiveFile(target, suggestion) && suggestion.id !== current?.draft.serverId

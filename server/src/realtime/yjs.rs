@@ -12,6 +12,7 @@ use yrs::updates::decoder::Decode;
 use yrs::{Doc, ReadTxn, StateVector, Subscription, Transact, Update};
 use yrs_axum::broadcast::BroadcastGroup;
 
+use crate::drive::documents::versions::VersionAuthor;
 use crate::realtime::connection::{self, ClientConnection, Ending};
 use crate::realtime::presence::PresenceGuard;
 use crate::realtime::{relay, rooms};
@@ -205,6 +206,8 @@ pub async fn yjs_handler(
         None => None,
     };
 
+    let owner_id = save_target.owner_id.clone();
+
     ws.on_upgrade(move |socket| async move {
         let bcast = join_room(&state, &room_id, save_target).await;
         let client = LiveClient {
@@ -230,10 +233,11 @@ pub async fn yjs_handler(
 
         access::unregister_session(&state, &session.resource, session.session_id).await;
 
-        if let Some(editor_id) = user_id.as_deref().filter(|_| served.edited) {
+        if served.edited {
+            let author = user_id.as_deref().map_or_else(|| VersionAuthor::guest(&owner_id), VersionAuthor::person);
             match project_of_room(&room_id) {
-                Some(project_id) => crate::drive::projects::versions::save_when_leaving(&state, project_id, editor_id).await,
-                None => crate::drive::documents::versions::save_when_leaving(&state, &room_id, editor_id).await,
+                Some(project_id) => crate::drive::projects::versions::save_when_leaving(&state, project_id, author).await,
+                None => crate::drive::documents::versions::save_when_leaving(&state, &room_id, author).await,
             }
         }
         rooms::leave(&state, &room_id).await;

@@ -8,6 +8,7 @@ pub mod settings;
 use uuid::Uuid;
 
 use crate::db::sql;
+use crate::drive::reviewer::is_guest_author;
 use crate::AppState;
 
 pub use delivery::spawn_digests;
@@ -84,6 +85,7 @@ pub async fn notify(state: &AppState, notification: NewNotification) -> Option<(
         return None;
     }
     let id = Uuid::new_v4().to_string();
+    let actor_account_id = (!is_guest_author(&notification.actor_id)).then(|| notification.actor_id.clone());
     let inserted = sqlx::query(sql(
         "INSERT INTO notifications (id, user_id, kind, item_kind, item_id, file_id, comment_id, actor_id, preview, created_at) \
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
@@ -95,7 +97,7 @@ pub async fn notify(state: &AppState, notification: NewNotification) -> Option<(
     .bind(&notification.item_id)
     .bind(&notification.file_id)
     .bind(&notification.comment_id)
-    .bind(&notification.actor_id)
+    .bind(actor_account_id)
     .bind(notification.preview.as_deref().map(shortened))
     .bind(chrono::Utc::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string())
     .execute(&state.db)

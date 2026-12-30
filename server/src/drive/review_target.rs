@@ -2,11 +2,14 @@ use axum::http::StatusCode;
 use serde::Serialize;
 
 use crate::db::sql;
+use crate::drive::reviewer::Reviewer;
 use crate::realtime::live_documents::{document_room, project_file_room};
 use crate::sharing::access::{self, AccessRole};
 use crate::AppState;
 
 type ApiError = (StatusCode, String);
+
+const MAX_ANCHOR_LENGTH: usize = 2_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ReviewKind {
@@ -70,6 +73,7 @@ impl ReviewTarget {
 pub struct ReviewAccess {
     pub role: AccessRole,
     pub live_room: String,
+    pub owner_id: String,
 }
 
 fn internal_error(error: sqlx::Error) -> ApiError {
@@ -90,11 +94,23 @@ pub async fn project_of_file(state: &AppState, file_id: &str) -> Result<String, 
         .ok_or_else(file_not_found)
 }
 
-pub async fn project_role(state: &AppState, project_id: &str, user_id: &str) -> Result<AccessRole, ApiError> {
-    access::project_access(state, project_id, &Some(user_id.to_string()))
-        .await
-        .map(|(_, role)| role)
-        .ok_or_else(access::forbidden)
+pub fn check_anchors(anchors: &[&str]) -> Result<(), ApiError> {
+    if anchors.iter().any(|anchor| anchor.len() > MAX_ANCHOR_LENGTH) {
+        return Err((StatusCode::BAD_REQUEST, "The position in the text is not valid".to_string()));
+    }
+    Ok(())
+}
+
+fn require_guest_access(reviewer: &Reviewer, role: AccessRole) -> Result<(), ApiError> {
+    if reviewer.is_guest() && !role.can_comment() {
+        return Err(access::forbidden());
+    }
+    Ok(())
+}
+
+pub async fn require_project_reviewer(state: &AppState, project_id: &str, reviewer: &Reviewer) -> Result<(), ApiError> {
+    let (_, role) = access::project_access(state, project_id, &reviewer.account_id()).await.ok_or_else(access::forbidden)?;
+    require_guest_access(reviewer, role)
 }
 
 pub async fn project_file_target(state: &AppState, project_id: &str, file_id: &str) -> Result<ReviewTarget, ApiError> {
@@ -109,17 +125,25 @@ pub async fn project_file_target(state: &AppState, project_id: &str, file_id: &s
 }
 
 pub async fn review_access(state: &AppState, target: &ReviewTarget, user_id: &str) -> Result<ReviewAccess, ApiError> {
+    access_to_target(state, target, &Some(user_id.to_string())).await
+}
+
+pub async fn reviewer_access(state: &AppState, target: &ReviewTarget, reviewer: &Reviewer) -> Result<ReviewAccess, ApiError> {
+    let review = access_to_target(state, target, &reviewer.account_id()).await?;
+    require_guest_access(reviewer, review.role)?;
+    Ok(review)
+}
+
+async fn access_to_target(state: &AppState, target: &ReviewTarget, user_id: &Option<String>) -> Result<ReviewAccess, ApiError> {
     match target {
         ReviewTarget::Document { document_id } => {
-            let (_, role) = access::document_role(state, document_id, &Some(user_id.to_string()))
-                .await
-                .ok_or_else(access::forbidden)?;
-            Ok(ReviewAccess { role, live_room: document_room(document_id) })
+            let (document, role) = access::document_role(state, document_id, user_id).await.ok_or_else(access::forbidden)?;
+            Ok(ReviewAccess { role, live_room: document_room(document_id), owner_id: document.owner_id })
         }
         ReviewTarget::ProjectFile { file_id } => {
             let project_id = project_of_file(state, file_id).await?;
-            let role = project_role(state, &project_id, user_id).await?;
-            Ok(ReviewAccess { role, live_room: project_file_room(&project_id, file_id) })
+            let (project, role) = access::project_access(state, &project_id, user_id).await.ok_or_else(access::forbidden)?;
+            Ok(ReviewAccess { role, live_room: project_file_room(&project_id, file_id), owner_id: project.owner_id })
         }
     }
 }

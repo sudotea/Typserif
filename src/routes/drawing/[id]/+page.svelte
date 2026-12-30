@@ -41,6 +41,7 @@
 	let importInput: HTMLInputElement | undefined = $state();
 	let canEdit = $derived(role === 'owner' || role === 'editor');
 	let isOwner = $derived(role === 'owner');
+	let canEditSignedIn = $derived(canEdit && !!$userStore);
 
 	beforeNavigate(confirmLeavingWithUnsavedEdits);
 
@@ -194,10 +195,14 @@
 				<div role="menu" class="absolute right-0 top-full z-40 mt-1 w-72 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] py-1 text-sm shadow-lg">
 					<button role="menuitem" onclick={download} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:download" /> Download .excalidraw</button>
 					{#if canEdit}
-						<button role="menuitem" onclick={() => { showMenu = false; showHistory = true; }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:history" /> Version history</button>
+						{#if canEditSignedIn}
+							<button role="menuitem" onclick={() => { showMenu = false; showHistory = true; }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:history" /> Version history</button>
+						{/if}
 						<button role="menuitem" onclick={(event) => { event.stopPropagation(); importInput?.click(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon="mdi:file-import-outline" /> Add from .excalidraw file</button>
 						<button role="menuitem" onclick={(event) => { event.stopPropagation(); togglePng(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon={pngEnabled ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'} /> Also keep a PNG version (for LaTeX)</button>
-						<button role="menuitem" onclick={(event) => { event.stopPropagation(); toggleTemplate(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon={isTemplate ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'} /> Use as template for new drawings</button>
+						{#if canEditSignedIn}
+							<button role="menuitem" onclick={(event) => { event.stopPropagation(); toggleTemplate(); }} class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--color-surface-sunken)]"><Icon icon={isTemplate ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'} /> Use as template for new drawings</button>
+						{/if}
 					{/if}
 					<div class="space-y-1 border-t border-[var(--color-line)] px-3 py-2 text-xs text-[var(--color-ink-muted)]">
 						<p>Use it in a Typst document or project:</p>

@@ -12,6 +12,8 @@ use crate::accounts::signed_in::SignedInUser;
 use crate::compile::compiler::ProjectInput;
 use crate::compile::latex::{is_drawing, DRAWING_LANGUAGE};
 use crate::db::{sql, timestamp_now};
+use crate::drive::models::Document;
+use crate::drive::reviewer::Reviewer;
 use crate::sharing::access::{self, AccessRole};
 use crate::AppState;
 
@@ -119,11 +121,15 @@ pub struct EncodedExport {
     png: Option<String>,
 }
 
-async fn store_export(state: &AppState, user_id: String, document_id: &str, svg: Option<Vec<u8>>, png: Option<Vec<u8>>) -> Result<StatusCode, ApiError> {
-    let (document, role) = access::document_role(state, document_id, &Some(user_id)).await.ok_or_else(not_found)?;
+async fn editable_drawing(state: &AppState, document_id: &str, user_id: Option<String>) -> Result<Document, ApiError> {
+    let (document, role) = access::document_role(state, document_id, &user_id).await.ok_or_else(not_found)?;
     if !role.can_edit() || !is_drawing(&document) {
         return Err((StatusCode::FORBIDDEN, "Only editors of a drawing can save its image".to_string()));
     }
+    Ok(document)
+}
+
+async fn store_export(state: &AppState, document: &Document, svg: Option<Vec<u8>>, png: Option<Vec<u8>>) -> Result<StatusCode, ApiError> {
     let svg = svg
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .filter(|text| text.trim_start().starts_with("<svg"))
@@ -155,10 +161,11 @@ async fn store_export(state: &AppState, user_id: String, document_id: &str, svg:
 
 pub async fn save_export(
     State(state): State<AppState>,
-    SignedInUser(user_id): SignedInUser,
+    editor: Reviewer,
     Path(document_id): Path<String>,
     mut multipart: Multipart,
 ) -> Result<StatusCode, ApiError> {
+    let document = editable_drawing(&state, &document_id, editor.account_id()).await?;
     let mut svg = None;
     let mut png = None;
     while let Some(field) = multipart.next_field().await.map_err(|error| (StatusCode::BAD_REQUEST, error.to_string()))? {
@@ -168,7 +175,7 @@ pub async fn save_export(
             _ => {}
         }
     }
-    store_export(&state, user_id, &document_id, svg, png).await
+    store_export(&state, &document, svg, png).await
 }
 
 pub async fn save_encoded_export(
@@ -177,6 +184,7 @@ pub async fn save_encoded_export(
     Path(document_id): Path<String>,
     Json(export): Json<EncodedExport>,
 ) -> Result<StatusCode, ApiError> {
+    let document = editable_drawing(&state, &document_id, Some(user_id)).await?;
     if export.svg.len() > MAX_SVG_BYTES {
         return Err((StatusCode::PAYLOAD_TOO_LARGE, "This drawing's image is too large".to_string()));
     }
@@ -190,7 +198,7 @@ pub async fn save_encoded_export(
         }
         None => None,
     };
-    store_export(&state, user_id, &document_id, Some(export.svg.into_bytes()), png).await
+    store_export(&state, &document, Some(export.svg.into_bytes()), png).await
 }
 
 #[derive(Serialize)]

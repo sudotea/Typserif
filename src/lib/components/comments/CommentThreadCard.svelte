@@ -3,6 +3,7 @@
     import CommentMessage from './CommentMessage.svelte';
     import CommentComposer from './CommentComposer.svelte';
     import { createComment, updateComment, type CommentThread, type CommentView } from '#lib/ts/review/comments';
+    import { userStore } from '#lib/ts/account/auth';
     import { itemFileId, type ReviewTarget } from '#lib/ts/review/target';
     import PersonAvatar from '#lib/components/people/PersonAvatar.svelte';
     import { mentionablePeopleStore } from '#lib/ts/review/mentions';
@@ -20,6 +21,7 @@
 
     let cardElement = $state<HTMLElement | null>(null);
     let busy = $state(false);
+    let canManageThread = $derived(canComment && !!$userStore);
     let choosingAssignee = $state(false);
 
     async function assign(userId: string) {
@@ -86,22 +88,22 @@
             canDelete={isOwner}
             clampLines={!expanded}
             avatarSize="h-8 w-8"
-            resolveAction={canComment ? { resolved: thread.root.resolved, busy, run: toggleResolved } : undefined}
+            resolveAction={canManageThread ? { resolved: thread.root.resolved, busy, run: toggleResolved } : undefined}
             onEdit={(content) => edit(thread.root, content)}
             onDelete={() => onRequestDelete(thread.root)}
         />
-        {#if thread.root.assignee || (expanded && canComment)}
+        {#if thread.root.assignee || (expanded && canManageThread)}
             <div class="relative mt-2.5 flex flex-wrap items-center gap-1.5 pl-[2.625rem]" role="presentation" onclick={(event) => event.stopPropagation()} onkeydown={(event) => event.stopPropagation()}>
                 {#if thread.root.assignee}
                     <span class="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] px-1.5 py-0.5 text-[11px] text-[var(--color-ink)]">
                         <PersonAvatar person={thread.root.assignee} sizeClass="h-4 w-4" textClass="text-[8px]" />
                         Assigned to {thread.root.assignee.name}
-                        {#if canComment}
+                        {#if canManageThread}
                             <button type="button" onclick={() => assign('')} title="Remove the assignment" aria-label="Remove the assignment" class="text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]"><Icon icon="mdi:close" class="text-xs" /></button>
                         {/if}
                     </span>
                 {/if}
-                {#if expanded && canComment}
+                {#if expanded && canManageThread}
                     <button type="button" onclick={() => (choosingAssignee = !choosingAssignee)} class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]">
                         <Icon icon="mdi:account-arrow-right-outline" class="text-xs" />
                         {thread.root.assignee ? 'Reassign' : 'Assign'}

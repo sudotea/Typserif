@@ -34,7 +34,7 @@
 	import { uploadDocumentFile } from '#lib/ts/editor/document-uploads';
 	import InsertDialogs from './editor/insert/InsertDialogs.svelte';
 	import { documentDataFiles } from '#lib/ts/data-table/account-stores';
-	import { insertDialogStore, insertOptions } from '#lib/ts/editor/insert-dialog';
+	import { availableInsertOptions, insertDialogStore } from '#lib/ts/editor/insert-dialog';
 	import { openFind, openReplace } from '#lib/ts/editor/insert';
 	import { formatBeforeSave, formatDocument } from '#lib/ts/editor/format';
 	import { editorSettingsStore } from '#lib/ts/editor/settings';
@@ -94,6 +94,8 @@
 	let sourceFileExtension = $derived(sourceExtension(language));
 	let readOnly = $derived(role !== 'owner' && role !== 'editor');
 	let isOwner = $derived(role === 'owner');
+	let isSignedIn = $derived(!!$userStore);
+	let canUseHistory = $derived(!readOnly && isSignedIn);
 	let directEditing = $derived(!readOnly && !$suggestingModeStore);
 	let canComment = $derived(role === 'owner' || role === 'editor' || role === 'suggester');
 
@@ -211,7 +213,7 @@
 	function handleShortcut(event: KeyboardEvent) {
 		if (matchesKeybind(currentKeybind('saveVersion'), event)) {
 			event.preventDefault();
-			if (!readOnly) handleSaveVersion();
+			if (canUseHistory) handleSaveVersion();
 		}
 	}
 
@@ -230,8 +232,8 @@
 			openPageSettings: directEditing && !isLatex ? () => (isPageSettingsOpen = true) : undefined,
 			openCitations: canEdit && docId ? () => (isCitationsOpen = true) : undefined,
 			openInfo: docId ? openInfo : undefined,
-			openHistory: canEdit && docId ? () => goto(`/doc/${docId}/history`) : undefined,
-			saveVersion: canEdit && docId ? handleSaveVersion : undefined,
+			openHistory: canUseHistory && docId ? () => goto(`/doc/${docId}/history`) : undefined,
+			saveVersion: canUseHistory && docId ? handleSaveVersion : undefined,
 			makeCopy: $userStore && docId ? makeCopy : undefined,
 			rename: isOwner && docId ? openRename : undefined
 		});
@@ -321,8 +323,10 @@
 								{/if}
 								{#if !readOnly}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
-								<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
-								<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
+								{#if canUseHistory}
+									<button onclick={() => { activeMenu = null; handleSaveVersion(); }} disabled={saveStatus === 'saving'} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">Save Version <span class="text-xs opacity-60">{shortcutText(currentKeybind('saveVersion'))}</span></button>
+									<button onclick={toggleMuted} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between gap-4 whitespace-nowrap">Mute notifications<Icon icon="mdi:check" class="text-sm {muted ? '' : 'invisible'}" /></button>
+								{/if}
 								<div class="h-px bg-[var(--theme-border)] my-1"></div>
 								{#if isOwner}
 								<button onclick={() => { activeMenu = null; openRename(); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)]">Rename</button>
@@ -386,7 +390,7 @@
 						</button>
 						{#if activeMenu === 'insert'}
 							<div class="absolute left-0 top-full mt-1 w-48 bg-[var(--theme-bg)] rounded-xl shadow-xl border border-[var(--theme-border)] py-1 z-[100]">
-								{#each insertOptions as option (option.dialog)}
+								{#each availableInsertOptions(isSignedIn) as option (option.dialog)}
 									<button onclick={() => { activeMenu = null; insertDialogStore.set(option.dialog); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center gap-2">
 										<Icon icon={option.icon} class="text-base" />
 										{option.label}
@@ -419,7 +423,7 @@
 										<button onclick={() => { activeMenu = null; focusModeStore.update((focused) => !focused); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between whitespace-nowrap gap-4">Focus mode <span class="text-xs opacity-60">{shortcutText(currentKeybind('focusMode'))}</span></button>
 									{/if}
 								{/if}
-								{#if !readOnly}
+								{#if canUseHistory}
 									<button onclick={() => { activeMenu = null; goto(`/doc/${docId}/history`); }} class="w-full text-left px-4 py-1.5 text-sm text-[var(--theme-text)] hover:bg-[var(--theme-border)] flex items-center justify-between">
 										Version History
 									</button>
@@ -445,7 +449,9 @@
 			<HeaderTypstLinks />
 			<div class="mx-1 w-px h-5 bg-[var(--color-line)]"></div>
 			{#if !readOnly}
-				<HeaderIconButton icon="mdi:history" label="Version history" onclick={() => goto(`/doc/${docId}/history`)} />
+				{#if canUseHistory}
+					<HeaderIconButton icon="mdi:history" label="Version history" onclick={() => goto(`/doc/${docId}/history`)} />
+				{/if}
 				<PresentMenu onpresent={(layout) => (presentationLayout = layout)} />
 				<HeaderIconButton icon="mdi:share-variant-outline" label="Share" onclick={() => (isShareModalOpen = true)} />
 			{/if}
@@ -467,7 +473,7 @@
 	{#if isLatex}
 		<LatexFormattingBar
 			readOnly={!directEditing}
-			uploadImage={uploadLatexImage}
+			uploadImage={isSignedIn ? uploadLatexImage : undefined}
 			{canComment}
 			{unsharedFileCount}
 			onOpenAssets={docId ? () => (isAssetsModalOpen = true) : undefined}
@@ -476,6 +482,7 @@
 		<FormattingBar
 			{docId}
 			readOnly={!directEditing}
+			canUpload={isSignedIn}
 			{canComment}
 			{unsharedFileCount}
 			onOpenAssets={() => (isAssetsModalOpen = true)}
@@ -485,7 +492,7 @@
 </header>
 
 {#if docId && !readOnly}
-	<InsertDialogs {docId} dataFiles={documentDataFiles(docId)} imageLibrary={documentImageLibrary(docId)} imageFormat={isLatex ? latexImageFormat : typstImageFormat} />
+	<InsertDialogs {docId} canUpload={isSignedIn} dataFiles={documentDataFiles(docId)} imageLibrary={documentImageLibrary(docId)} imageFormat={isLatex ? latexImageFormat : typstImageFormat} />
 {/if}
 
 {#if isShareModalOpen}

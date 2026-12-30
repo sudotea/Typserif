@@ -9,6 +9,7 @@ use crate::api::read::{database_error, not_found};
 use crate::api::text::item::TextItem;
 use crate::db::sql_owned;
 use crate::drive::review_target::{ReviewKind, ReviewTarget};
+use crate::drive::reviewer::guest_author_id;
 use crate::realtime::text_positions::TextPositions;
 use crate::AppState;
 
@@ -20,13 +21,14 @@ pub struct FoundReview {
 
 pub async fn find_review(state: &AppState, review_id: &str, table: fn(ReviewKind) -> &'static str, label: &str) -> Result<FoundReview, Response> {
     for kind in [ReviewKind::Document, ReviewKind::ProjectFile] {
-        let statement = format!("SELECT {}, user_id FROM {} WHERE id = $1", kind.target_column(), table(kind));
-        let row = sqlx::query_as::<_, (String, String)>(sql_owned(statement))
+        let statement = format!("SELECT {}, user_id, guest_id FROM {} WHERE id = $1", kind.target_column(), table(kind));
+        let row = sqlx::query_as::<_, (String, String, Option<String>)>(sql_owned(statement))
             .bind(review_id)
             .fetch_optional(&state.db)
             .await
             .map_err(database_error)?;
-        if let Some((target_id, author_id)) = row {
+        if let Some((target_id, user_id, guest_id)) = row {
+            let author_id = guest_id.map_or(user_id, |guest_id| guest_author_id(&guest_id));
             return Ok(FoundReview { kind, target: ReviewTarget::new(kind, target_id), author_id });
         }
     }
