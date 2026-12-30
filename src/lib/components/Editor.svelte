@@ -30,6 +30,7 @@
 	import { editorFileKind, commentMarkerFor, dataFileLanguage } from '#lib/ts/editor/file-kind';
 	import { isSlashPaletteOpen, slashCommands } from '#lib/ts/editor/slash/slash-extension';
 	import { isSourceHidden } from '#lib/ts/preview/live/hidden-source';
+	import { formattedPaste } from '#lib/ts/editor/formatted-paste/paste-extension';
 	import { latexPackageLoader } from '#lib/ts/editor/latex-packages';
 
 	const typstTagStyles: ExtraTagStyles = (colors) => [
@@ -230,6 +231,7 @@
 				isTypst ? formatScopeFacet.of(formatScope) : [],
 				keymap.of([...searchKeymap.filter((binding) => binding.key !== 'Mod-f'), ...defaultKeymap, ...yUndoManagerKeymap, indentWithTab] as any),
 				languageExtension,
+				formattedPaste(fileKind),
 				yCollab(activeText, activeProvider.awareness, undoManager ? { undoManager } : undefined),
 				...completionExtensions,
 				slashCompartment.of($editorSettingsStore.slashCommands ? slashExtensions : []),

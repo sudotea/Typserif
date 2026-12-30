@@ -113,6 +113,9 @@
         <SettingsRow label="Slash commands" description="Open the command list when you type / at the start of a line or after a space, or over selected text.">
             <ToggleSwitch label="Slash commands" checked={$editorSettingsStore.slashCommands} onchange={(checked) => updateEditorSettings({ slashCommands: checked })} />
         </SettingsRow>
+        <SettingsRow label="Paste formatting" description="Turns pasted tables, links and formatted text into code. Ctrl+Shift+V pastes plain text.">
+            <ToggleSwitch label="Paste formatting" checked={$editorSettingsStore.formattedPaste} onchange={(checked) => updateEditorSettings({ formattedPaste: checked })} />
+        </SettingsRow>
         <SettingsRow label="Format on save" description="Tidy Typst files with the formatter each time you save a version.">
             <ToggleSwitch label="Format on save" checked={$editorSettingsStore.formatOnSave} onchange={(checked) => updateEditorSettings({ formatOnSave: checked })} />
         </SettingsRow>

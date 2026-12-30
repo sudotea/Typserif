@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { formattedBlocks } from './formatted-paste/clipboard';
 import type { ImageCodeFormat, ImageLibrary } from './image-library';
 
 const UPLOADING_TEXT = 'Uploading image...';
@@ -51,7 +52,7 @@ async function uploadAndInsert(view: EditorView, files: File[], position: number
 export function attachImagePaste(view: EditorView, library: ImageLibrary, format: ImageCodeFormat, refuse?: () => void): () => void {
     const handlePaste = (event: ClipboardEvent) => {
         const files = imageFiles(event.clipboardData?.files);
-        if (files.length === 0 || view.state.readOnly) return;
+        if (files.length === 0 || view.state.readOnly || formattedBlocks(event.clipboardData)) return;
         event.preventDefault();
         if (refuse) return refuse();
         const selection = view.state.selection.main;

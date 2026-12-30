@@ -15,6 +15,16 @@ This page describes Typst documents. LaTeX documents have their own editor and t
 - Smart features such as jumping to where something is defined, renaming and formatting are available to owners and editors.
 - Type `@` to pick a label or a citation key from your bibliography files. In projects this works in every file and includes labels and entries from the whole project.
 
+## Pasting
+
+In Typst, LaTeX and Markdown files, what you copy from other programs becomes code:
+
+- **Tables** from Excel, Google Sheets, Word or a web page become a table.
+- **Formatted text** keeps its headings, bold, italic, lists, links and quotes. Colors, fonts and pictures are left out.
+- **A link** pasted over selected text turns that text into a link.
+
+Press ++ctrl+shift+v++ to paste plain text. Inside Typst code, math and comments, everything is pasted as plain text. In LaTeX, links need the `hyperref` package. Turn this off with **Paste formatting** in [your settings](settings.md#editor).
+
 ## The top bar
 
 The buttons in the top right show only icons. Hover over one to see its name. Documents and projects share the same order:

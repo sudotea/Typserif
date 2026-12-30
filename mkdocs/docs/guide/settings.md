@@ -27,7 +27,7 @@ Changing your password signs you out of your other browsers.
 
 ## Appearance
 
-Choose a color theme and switch between light and dark. The picker lists the built-in themes (Cerberus, Catppuccin, Arch Linux and Sandstone), any **Site themes** your administrator added, and **Your themes**. New browsers start with Cerberus in dark mode. For easier reading, change the text size or turn on high contrast.
+Choose a color theme and switch between light, dark and your computer's setting. The picker lists the built-in themes (Cerberus, Catppuccin, Arch Linux and Sandstone), any **Site themes** your administrator added, and **Your themes**. New browsers start with Cerberus and follow your computer's light or dark setting. For easier reading, change the text size or turn on high contrast.
 
 These choices are saved in your browser, so each computer can look different.
 
@@ -46,7 +46,7 @@ Also saved in your browser:
 - **Format on save** tidies Typst files each time you save a version.
 - **Writing goals and focus mode** adds a word goal per document to the footer and a focus mode that shows only your text.
 - **Line numbers**, and a **minimap** that shows the whole file on the right, in three sizes.
-- **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text, and **slash commands**. Turn slash commands off to type `/` without the [command list](editor.md#slash-commands) opening. **Keybind mode** selects other editor keybinds to mirror, such as Vim and Emacs.
+- **Editing**: **word wrap**, the **indent size** used when you press ++tab++ (2 or 4 spaces), **close brackets and quotes**, which types the closing bracket or quote for you and wraps selected text, and **slash commands**. **Paste formatting** turns pasted tables, links and formatted text into code, see [Pasting](editor.md#pasting). Turn slash commands off to type `/` without the [command list](editor.md#slash-commands) opening. **Keybind mode** selects other editor keybinds to mirror, such as Vim and Emacs.
 - **Tabs** in projects: turn **multiple tabs** off so opening a file replaces the current one, choose whether your tabs **reopen** when you come back to a project, and set the **most open tabs**. When you open one more, the oldest tab closes.
 - **Preview**: **sync editor and preview** (clicking in the editor scrolls the preview there, and clicking the preview jumps to the source), **type in the preview** (edit on the pages in [Preview only](editor.md#typing-in-the-preview)), and the **error bar**: one line, with details, or hidden.
 
