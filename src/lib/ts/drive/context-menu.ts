@@ -35,6 +35,7 @@ export type ItemMenuOptions = {
     share: (item: any, kind: 'document' | 'project' | 'folder') => void;
     rename: (id: string, name: string, category: DriveCategory) => void;
     duplicate: (id: string, kind: 'document' | 'project') => void;
+    turnIntoProject: (id: string, name: string) => void;
     remove: (id: string, category: DriveCategory, name: string) => void;
 };
 
@@ -106,6 +107,9 @@ function changeActions({ category, item }: DriveEntry, options: ItemMenuOptions)
     ];
     if (category === 'document' || category === 'project') {
         actions.push({ label: 'Duplicate', icon: 'mdi:content-copy', color: 'text-indigo-500', run: () => options.duplicate(item.id, category) });
+    }
+    if (category === 'folder') {
+        actions.push({ label: 'Turn into a project', icon: 'mdi:folder-star', color: 'text-indigo-500', run: () => options.turnIntoProject(item.id, itemName(item)) });
     }
     actions.push({ label: 'Delete', icon: 'mdi:trash-can-outline', danger: true, run: () => options.remove(item.id, category, itemName(item)) });
     return actions;

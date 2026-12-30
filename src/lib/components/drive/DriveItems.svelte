@@ -65,6 +65,7 @@
         {handleDrop}
         {openPreview}
         onRename={dialogs.startRename}
+        onTurnIntoProject={dialogs.startConvert}
         onDelete={(id, name, type) => dialogs.startDelete(id, type, name)}
         onShare={dialogs.share}
         onInfo={dialogs.showInfo}
@@ -88,6 +89,7 @@
         {handleDrop}
         openInfo={dialogs.showInfo}
         openRename={dialogs.startRename}
+        turnIntoProject={dialogs.startConvert}
         openDelete={dialogs.startDelete}
         shareItem={dialogs.share}
         {duplicate}

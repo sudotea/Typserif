@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { itemEndpoint } from './bulk';
 import type { DriveCategory } from './filters';
+import { turnFolderIntoProject } from './folder-projects';
 import type { DriveListing } from './listing.svelte';
 import { trashRetentionStore } from './trash';
 import { announceDeleted, announceRenamed, canUndoDelete } from './undo';
@@ -23,6 +24,7 @@ export class ItemDialogs {
     sharing = $state<{ id: string; kind: ShareKind; drawing: boolean } | null>(null);
     deleting = $state<NamedItem | null>(null);
     renaming = $state<NamedItem | null>(null);
+    converting = $state<{ id: string; name: string } | null>(null);
     info = $state<any>(null);
 
     constructor(private actions: DialogActions) {}
@@ -47,6 +49,21 @@ export class ItemDialogs {
         if (canUndoDelete(get(trashRetentionStore))) this.remove({ id, type, name });
         else this.deleting = { id, type, name };
     };
+
+    startConvert = (id: string, name: string) => {
+        this.converting = { id, name };
+        this.actions.closeMenu();
+    };
+
+    async convert(folderId: string) {
+        this.converting = null;
+        try {
+            await turnFolderIntoProject(folderId);
+        } catch (error) {
+            alert((error as Error).message);
+        }
+        this.actions.reload();
+    }
 
     async remove({ id, type, name }: NamedItem) {
         this.deleting = null;

@@ -5,6 +5,7 @@ mod desktop_teams;
 mod device;
 mod editing;
 mod folder_paths;
+mod folder_projects;
 mod guest_drawings;
 mod guest_reviews;
 mod guest_versions;

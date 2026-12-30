@@ -23,6 +23,7 @@
         handleDrop,
         openPreview,
         onRename,
+        onTurnIntoProject,
         onDelete,
         onShare = undefined,
         onInfo = undefined,
@@ -39,6 +40,7 @@
         handleDrop: (e: DragEvent, folderId: string) => void;
         openPreview: (file: any) => void;
         onRename: (id: string, name: string, type: RenameType) => void;
+        onTurnIntoProject?: (id: string, name: string) => void;
         onDelete: (id: string, name: string, type: RenameType) => void;
         onShare?: (item: any, kind: ShareKind) => void;
         onInfo?: (item: any, type: string) => void;
@@ -208,6 +210,16 @@
                     >
                         <Icon icon="mdi:pencil-outline" class="text-base" />
                     </button>
+                    {#if onTurnIntoProject && isFolder}
+                        <button
+                            onclick={(e) => { e.stopPropagation(); onTurnIntoProject(entry.item.id, itemName(entry.item)); }}
+                            title="Turn into a project"
+                            aria-label={`Turn ${itemName(entry.item)} into a project`}
+                            class="p-1 rounded text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-sunken)]"
+                        >
+                            <Icon icon="mdi:folder-star" class="text-base" />
+                        </button>
+                    {/if}
                     {#if onDuplicate && (entry.category === 'document' || entry.category === 'project')}
                         <button
                             onclick={(e) => { e.stopPropagation(); if (entry.category === 'document' || entry.category === 'project') onDuplicate(entry.item.id, entry.category); }}

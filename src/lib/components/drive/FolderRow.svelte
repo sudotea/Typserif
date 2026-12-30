@@ -8,7 +8,7 @@
     import SelectCheckbox from './SelectCheckbox.svelte';
     import { selectionKey, type ItemSelection } from '#lib/ts/drive/selection.svelte';
 
-    let { folder, dragOverFolderId, navigateToFolder, handleDrop, deleteFolder, setDragOverFolderId, activeMenu, setActiveMenu, shareFolder = undefined, openInfo = undefined, openRename = undefined, changeColor = undefined, readOnly = false, canShare = false, selection = undefined }: {
+    let { folder, dragOverFolderId, navigateToFolder, handleDrop, deleteFolder, setDragOverFolderId, activeMenu, setActiveMenu, shareFolder = undefined, openInfo = undefined, openRename = undefined, turnIntoProject = undefined, changeColor = undefined, readOnly = false, canShare = false, selection = undefined }: {
         folder: any;
         dragOverFolderId: string | null;
         navigateToFolder: (folder: any) => void;
@@ -20,6 +20,7 @@
         shareFolder?: (folder: any) => void;
         openInfo?: (folder: any, type: string) => void;
         openRename?: (id: string, name: string, type: 'folder') => void;
+        turnIntoProject?: (id: string, name: string) => void;
         changeColor?: (folder: any, color: string | null) => void;
         readOnly?: boolean;
         canShare?: boolean;
@@ -41,7 +42,7 @@
             setActiveMenu(null);
         } else {
             const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            dropUp = window.innerHeight - rect.bottom < 280;
+            dropUp = window.innerHeight - rect.bottom < 320;
             setActiveMenu(folder.id);
         }
     }
@@ -111,6 +112,12 @@
                         <button role="menuitem" onclick={(e) => runAction(e, () => openRename(folder.id, folder.name, 'folder'))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
                             <Icon icon="mdi:pencil-outline" class="text-lg text-yellow-500" />
                             Rename
+                        </button>
+                    {/if}
+                    {#if turnIntoProject}
+                        <button role="menuitem" onclick={(e) => runAction(e, () => turnIntoProject(folder.id, folder.name))} class="w-full text-left px-4 py-2 text-sm text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)] flex items-center gap-2">
+                            <Icon icon="mdi:folder-star" class="text-lg text-indigo-500" />
+                            Turn into a project
                         </button>
                     {/if}
                     {#if changeColor}

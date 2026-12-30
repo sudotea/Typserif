@@ -64,6 +64,7 @@ Tokens are stored hashed. Signing out with `POST /api/desktop/auth/logout`, or r
 | `PATCH` | `/api/desktop/folders/{id}` | Rename a folder. |
 | `PATCH` | `/api/desktop/folders/{id}/move` | Move a folder. |
 | `PATCH` | `/api/desktop/folders/{id}/color` | Set a folder's color with `color` as `#rrggbb`, or `null` for the default. |
+| `POST` | `/api/desktop/folders/{id}/project` | Turn a folder into a project. Returns its `id`, `name` and `folder_kept`. |
 | `DELETE` | `/api/desktop/folders/{id}` | Move a folder to the trash. |
 
 ### Documents
@@ -158,6 +159,9 @@ Only owners and editors can use project versions.
 | `GET` | `/api/desktop/search?q=` | Search the text of documents. |
 | `GET` | `/api/desktop/storage` | Storage used and the quota. |
 | `GET` | `/api/desktop/themes` | Custom themes of the site and the account. |
+| `POST` | `/api/desktop/themes` | Add a theme to the account with `name`, `light` and `dark`. |
+| `PUT` | `/api/desktop/themes/{id}` | Change one of the account's themes. |
+| `DELETE` | `/api/desktop/themes/{id}` | Delete one of the account's themes. |
 
 ### Sharing
 

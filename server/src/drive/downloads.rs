@@ -12,12 +12,13 @@ use zip::{CompressionMethod, ZipWriter};
 
 use crate::drive::models::Project;
 use crate::drive::projects::{assemble_project, decode_text_blob, ProjectReader};
+use crate::realtime::live_documents::{document_room, live_text};
 use crate::AppState;
 use crate::db::sql;
 
 type ApiError = (StatusCode, String);
 
-enum ArchiveEntry {
+pub(crate) enum ArchiveEntry {
     Directory(String),
     File(String, Vec<u8>),
 }
@@ -133,7 +134,7 @@ async fn project_entries(state: &AppState, project: &Project, prefix: &str, read
     Ok(entries)
 }
 
-async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_id: &str, reader: ProjectReader<'_>) -> Result<Vec<ArchiveEntry>, ApiError> {
+pub(crate) async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_id: &str, reader: ProjectReader<'_>) -> Result<Vec<ArchiveEntry>, ApiError> {
     let mut entries = Vec::new();
     let mut pending = vec![(root_id.to_string(), format!("{}/", safe_segment(root_name, "folder")))];
 
@@ -154,21 +155,21 @@ async fn folder_entries(state: &AppState, root_id: &str, root_name: &str, owner_
             pending.push((subfolder_id, format!("{prefix}{directory}/")));
         }
 
-        let documents = sqlx::query_as::<_, (String, Option<Vec<u8>>, Option<String>)>(
-            sql("SELECT title, content, language FROM documents WHERE COALESCE(folder_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY title ASC")
+        let documents = sqlx::query_as::<_, (String, String, Option<Vec<u8>>, Option<String>)>(
+            sql("SELECT id, title, content, language FROM documents WHERE COALESCE(folder_id, '') = $1 AND owner_id = $2 AND deleted_at IS NULL ORDER BY title ASC")
         )
         .bind(&folder_id)
         .bind(owner_id)
         .fetch_all(&state.db)
         .await
         .map_err(internal_error)?;
-        for (title, content, language) in documents {
+        for (id, title, content, language) in documents {
             let extension = crate::compile::latex::file_extension(language.as_deref());
             let file_name = names.claim(&format!("{}.{extension}", safe_segment(&title, "document")));
             let text = if language.as_deref() == Some(crate::compile::latex::DRAWING_LANGUAGE) {
                 crate::drive::drawings::excalidraw_file(content.as_deref())
             } else {
-                decode_text_blob(content.as_deref().unwrap_or_default())
+                live_text(state, &document_room(&id)).await.unwrap_or_else(|| decode_text_blob(content.as_deref().unwrap_or_default()))
             };
             entries.push(ArchiveEntry::File(format!("{prefix}{file_name}"), text.into_bytes()));
         }

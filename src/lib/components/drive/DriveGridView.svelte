@@ -12,7 +12,7 @@
 
     let {
         folders, projects, documents, files = [], readOnly = false, canShare = () => false, dragOverFolderId, setDragOverFolderId, activeMenu, setActiveMenu,
-        navigateToFolder, handleDrop, openInfo, openRename, openDelete, shareItem, duplicate, changeFolderColor, replaceFile, openPreview, selectionFor
+        navigateToFolder, handleDrop, openInfo, openRename, turnIntoProject, openDelete, shareItem, duplicate, changeFolderColor, replaceFile, openPreview, selectionFor
     }: {
         folders: any[];
         projects: any[];
@@ -28,6 +28,7 @@
         handleDrop: (event: DragEvent, folderId: string | null) => void;
         openInfo: (item: any, type: string) => void;
         openRename: (id: string, name: string, type: ItemType) => void;
+        turnIntoProject: (id: string, name: string) => void;
         openDelete: (id: string, type: ItemType, name: string) => void;
         shareItem: (item: any, kind?: 'document' | 'project' | 'folder') => void;
         duplicate: (id: string, kind: DuplicateKind) => void;
@@ -54,6 +55,7 @@
                     {setActiveMenu}
                     shareFolder={(target) => shareItem(target, 'folder')}
                     {openRename}
+                    {turnIntoProject}
                     changeColor={changeFolderColor}
                     {openInfo}
                     {readOnly}

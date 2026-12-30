@@ -33,6 +33,17 @@
     />
 {/if}
 
+{#if dialogs.converting}
+    {@const folder = dialogs.converting}
+    <ConfirmModal
+        title="Turn into a project"
+        message={`The files in '${folder.name}' are copied to a new project and the folder goes to the trash. Comments, version history and public links are not copied.`}
+        confirmLabel="Turn into a project"
+        onconfirm={() => dialogs.convert(folder.id)}
+        onclose={() => (dialogs.converting = null)}
+    />
+{/if}
+
 {#if dialogs.info}
     <InfoModal selectedInfo={dialogs.info} onClose={() => (dialogs.info = null)} />
 {/if}

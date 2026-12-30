@@ -52,6 +52,7 @@ Folders hold documents, projects, files and other folders. Every action is in th
 - **View Info** shows details about the folder.
 - **Share** gives someone access to everything inside it. See [Sharing](sharing.md#sharing-folders).
 - **Rename** gives the folder a new name.
+- **Turn into a project** makes a project from the files in the folder. See [Projects](projects.md#turning-a-folder-into-a-project).
 - **Color** picks a color for the folder. The color also shows in [Typserif Desktop](desktop.md).
 - **Delete** deletes the folder and everything inside it. You are asked to confirm first.
 

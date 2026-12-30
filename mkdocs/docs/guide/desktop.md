@@ -38,11 +38,14 @@
 - Move between pages and zoom the preview with **Fit width**, **Fit page** or a set size from the zoom menu above it.
 - Use Vim or Emacs keys, and turn off the `/` command list, in **Settings → Editor**.
 - Paste an image into a Typst or LaTeX file: it is saved next to the file and inserted for you.
+- Paste tables, links and formatted text as code, like in the [web editor](editor.md#pasting).
 - **Edit table** (in the insert menu or `/edit table`) opens the table at the cursor in a grid, as in the web editor.
 - Turn on **Word goals and focus mode**, **Format on save** and, when your server has a grammar checker, **Check grammar and style** in **Settings → Editor**.
 - When you are signed in: your snippets and your teams' snippets show in `/` and autocomplete, the bell in the top bar shows your notifications, and comments support `@` mentions, **Assign** and a **Mine** tab. In the cloud view you can tag items (**Tags** in an item's menu, `tag:` in search), and **Recents** in the sidebar shows what you opened last here or in the browser.
 - Keep working offline: downloaded cloud documents and projects are saved on your computer and sync when you are back online, merging changes made elsewhere.
-- Use the custom themes you made in Typserif, in **Settings → Appearance**.
+- Use the custom themes you made in Typserif, or make your own with [color pickers or a YAML file](../admin/themes.md#the-theme-editor), in **Settings → Appearance**. New themes are saved to your account, or on this computer when you are signed out.
+- Turn a folder into a project from its menu, on your computer or in the cloud view. Turn a synced folder into a project from the cloud view.
+- Create Markdown files, start from templates, and import files, ZIP archives, Word files, Notion exports and Git repositories in the cloud view too. A Git repository imported there is a copy without a link to the repository.
 - Folder colors you choose in Typserif show in the app, and the other way around.
 
 ## Connecting the app

@@ -419,6 +419,7 @@
             share: itemDialogs.share,
             rename: itemDialogs.startRename,
             duplicate,
+            turnIntoProject: itemDialogs.startConvert,
             remove: itemDialogs.startDelete
         });
     }

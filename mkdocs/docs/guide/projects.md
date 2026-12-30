@@ -18,6 +18,15 @@ Choose **New → From ZIP** in the drive and pick a `.zip` file, for example a r
 - The entry point is the one named in `typst.toml`, otherwise `main.typ` or `main.tex`, otherwise the Typst or LaTeX file closest to the top.
 - An archive can hold up to 1000 files, 50 MB per file and 200 MB unpacked, unless your administrator chose other limits or turned ZIP import off. The upload itself is limited like any other upload, and the files count toward your storage.
 
+## Turning a folder into a project
+
+Choose **Turn into a project** in a folder's menu. Its documents and files, and the uploaded files its documents use, are copied to a new project in the same place, and the people you shared the folder with keep their access.
+
+- The folder needs a Typst or LaTeX document and cannot already hold a project.
+- The folder goes to the trash. It stays if it holds drawings, if a file could not be copied, or if the trash is turned off.
+- Comments, version history and public links are not copied.
+- A document outside the folder that uses a file from it needs that file uploaded again.
+
 ## Working in a project
 
 The project editor looks like the document editor, with a file list on the left. Folders show as a tree you can open and close.
