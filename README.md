@@ -29,70 +29,22 @@ Full documentation, including a user guide, self-hosting, administration and the
 
 ## Features
 
-### Writing
+- **Live Preview**: Pages update as you type. Click the preview to jump to its source, or write directly on the pages.
+- **Typst and LaTeX**: A full editor with autocompletion, inline errors, a formatting toolbar and `/` commands. LaTeX is off until an administrator turns it on.
+- **Real-Time Collaboration**: Edit together with live cursors, comments, mentions, suggestions and version history.
+- **Drive and Projects**: Folders, tags, search inside documents, and multi-file projects for books and theses.
+- **Teams and Sharing**: Shared team spaces with roles, share links with passwords and expiry dates, and public links to the latest PDF.
+- **Templates and Packages**: Start from any Typst Universe template, or publish your own templates and packages on your server.
+- **Citations**: Personal and team reference libraries, entries from a DOI or arXiv ID, and Zotero sync.
+- **Drawings**: Sketch diagrams together with Excalidraw and insert them into documents.
+- **Git Sync and Backups**: Sync projects with GitHub, GitLab, Gitea, Forgejo or Codeberg, and back up your drive to Nextcloud, WebDAV or S3.
+- **Import and Export**: Bring in Word, Markdown, LaTeX, HTML, Notion and Overleaf files, and export to PDF, HTML, PNG, SVG, Word and more.
+- **Presentation Mode**: Full-screen slides with drawing tools and a speaker view with notes.
+- **Developer API**: Compile Typst and LaTeX from your own code with scoped keys.
+- **Desktop App**: Keep documents on your computer and in sync with [Typserif Desktop](https://github.com/sudotea/typserif-desktop).
+- **Self-Hosting and Administration**: Single sign-on, themes, branding, quotas and an audit log, with SQLite, PostgreSQL or MySQL/MariaDB.
 
-- **Live Preview**: Pages update as you type, with zoom, a resizable split, and a view menu to show the editor and preview, the editor only, or the preview only. Click the preview to jump to its source, or click the text to scroll the preview there. People in the same document share one compile for each change.
-- **Typing in the Preview**: In preview-only mode, write on the pages themselves: select text, use the `/` command list and a formatting bar, edit tables and images, and see comments and other people's cursors. Text that comes from code opens in a small source window.
-- **Error Bar**: See what went wrong and on which line, with the code and hints from Typst, and click to go to the mistake.
-- **Editor**: Syntax highlighting for Typst, LaTeX, BibTeX, YAML and TOML, autocompletion, inline errors, auto-closing brackets, a Format document shortcut for Typst and smart features from the tinymist language server.
-- **Formatting Toolbar**: Headings, bold, italic, code, quotes, math, lists, a font picker and page settings.
-- **LaTeX Documents**: Write LaTeX documents and projects with a LaTeX editor and toolbar, compiled on the server by [Tectonic](https://tectonic-typesetting.github.io/), which downloads the packages a document uses. Compiles run in a locked-down sandbox and packages a command needs are added to the preamble for you. Off by default; administrators turn it on in Site Settings.
-- **Quick Insert**: Images, tables, other documents, symbols and emoji, with an image picker that searches your drive and uploads by button, drop or paste. Drawings can be made from the editor, from built-in or your own templates, with a library shared in your team.
-- **Slash Commands**: Type `/` for a searchable list of formatting, insert, export, view and review actions, or select text and press `/` to apply one to it.
-- **Learn Typst and LaTeX**: Step-by-step guides for both languages in the documentation, with the rendered result under every example.
-- **Find and Replace**, line comments and a spell checker that skips code and math.
-- **Customizable Keybinds**: Change the editor shortcuts and spot conflicts at a glance.
-- **Editor Settings**: Font, font size, line numbers, a minimap, word wrap, indent size, auto-closing brackets, Vim and Emacs keybinding support, editor tabs (on or off, reopened on return, with a limit), preview sync, typing in the preview and the error bar.
-- **Writing Helpers**: A table editor with a grid, personal and team snippets, pasting and dropping images straight into the editor, grammar checking with your own LanguageTool server, optional word goals and a focus mode, format on save, and a `?` shortcut list.
-
-### Working Together
-
-- **Real-Time Collaboration**: See other people's changes and cursors instantly, follow someone's cursor by clicking their picture, see who is in which file of a project, and whether each person is editing, suggesting or viewing.
-- **Comments**: Comment on text in documents and project files, reply, and resolve or reopen threads.
-- **Suggestions**: Type in suggesting mode to propose edits inline, shown live to others and in the preview, for owners and editors to accept or reject.
-- **Version History**: Automatic and manual versions of documents and of whole projects, a timeline of who edited, side-by-side changes for each file and one-click restore.
-- **Mentions and Notifications**: Type `@` to mention someone in a comment, assign comment threads, and get notified in the app and by email, right away or in a daily summary.
-- **Webhooks**: Send comments, mentions, shares and new items to Discord, Slack or any service.
-
-### Organizing and Sharing
-
-- **Drive**: Folders with custom colors, sorting, grid and list views, stars, file previews, duplicating documents and projects, selecting several items to move, star or delete them together, a right-click menu for uploading, creating and item actions, and a trash that keeps deleted items for 30 days.
-- **Search**: A search bar with filters for type, extension, state, role, date and size, and `doc:` to search the text inside documents.
-- **Tags and Recent Items**: Personal colored tags on any item with a `tag:` search filter, and a row of the items you opened last, which you can hide in **Settings → Appearance**.
-- **WebDAV and Backups**: Open your drive as a network drive with app passwords, download it all as a ZIP, or back it up every day or week to Nextcloud, WebDAV or S3-compatible storage.
-- **Imports**: Bring in Word and Google Docs files with their pictures, Notion exports and Overleaf projects.
-- **Projects**: Multi-file workspaces for books, theses and templates, with editor tabs you can drag, a file switcher, Find in Files, a document outline, live Markdown previews, image and PDF previews in the file list, drag and drop in the file tree, and import from and download as a ZIP.
-- **Git Sync**: Link a project to a folder in a GitHub, GitLab, Gitea, Forgejo or Codeberg repository, pull changes and push your own as commits, with GitHub and GitLab tokens saved once in your settings and stored encrypted. Only the document files are copied, so large repositories are fine.
-- **Templates**: Start a document or project from a template published on your server or any Typst Universe template, with search, type filters and previews, and fill in author names and affiliations from ORCID. Only the templates people use are downloaded.
-- **Packages**: Publish a project as a package or template everyone on your server can use, imported as `@username/name:version`, with private packages for people and teams.
-- **Fonts and Images**: Font libraries for you, your teams and the server, with uploads and Google Fonts, and images you upload once and use everywhere, with an emoji font built in.
-- **Drawings**: Sketch diagrams together in real time with Excalidraw, keep a version history, share them as public images and insert them into documents.
-- **Citations**: A reference library for you and each team, cited from any document. Paste a DOI, arXiv, PubMed, PMC or Semantic Scholar ID to get a BibTeX or Hayagriva entry, and sync Zotero libraries and collections into bibliography files.
-- **Sharing**: Share documents, projects and folders as editor, suggester or viewer, and hand over ownership.
-- **Share Links**: Let anyone with the link view, suggest or edit, with an optional password and expiry date.
-- **Public Links**: A named URL such as `/pdf/my-cv` that always serves the latest compiled PDF, plus `/slides/my-talk` to present slides from any computer and a password-protected speaker view with notes.
-- **Team Spaces**: Shared drives owned by a team, with owner, admin, member and viewer roles, their own icon, color and description, and packages published under the team's name.
-- **Import**: Turn Word, LaTeX, Markdown and HTML files into Typst documents.
-
-### Finishing
-
-- **Export**: PDF, HTML, PNG, SVG and Typst or LaTeX source from the editor or straight from the drive's action menu, plus Word, Markdown, LaTeX and HTML through Pandoc.
-- **Presentation Mode**: Full-screen slides with a slide overview, timer, progress bar, laser pointer, pen, highlighter and eraser, plus a speaker view with the next slide and speaker notes from Touying, Polylux or Mosaic.
-- **Developer API**: Turn Typst and LaTeX into PDF, PNG, SVG or HTML from your own code, render single formulas and snippets as tightly cropped images, pick a page and size, check documents for errors, and read your documents, projects, files, account, storage and API usage, with scoped keys, rate limits and usage charts.
-- **Typserif Desktop**: Keep documents on your computer and in sync with the [Typserif Desktop](https://github.com/sudotea/typserif-desktop) app.
-
-### Accounts and Administration
-
-- **Sign-In Options**: Passwords, one-time email codes, LDAP and Active Directory, Google, GitHub and any OpenID Connect provider such as Keycloak, Authentik or Authelia, which also bridge SAML.
-- **Email**: Branded emails in a theme you choose, with a preview, for sign-in codes, password resets, team invitations, sharing and ownership offers.
-- **Account Security**: Email verification, password reset, active sessions, connected accounts and sign-in lockout.
-- **Themes**: Cerberus, Catppuccin, Arch Linux and Sandstone themes in light and dark mode, site themes added by admins, and personal themes made with color pickers or uploaded as YAML, plus text size and high contrast options.
-- **Branding**: Your own site name, light and dark logos, accent color, tagline and sign-in message.
-- **Virus Scanning**: Every upload can be checked by a ClamAV server before it is saved.
-- **Custom Homepage**: Replace the front page with your own HTML and CSS, filled in with `{{data.site.name}}` style templates, starting from a ready-made page with a live preview.
-- **Admin Tools**: Users, registration rules, sign-in methods, email testing, team limits, storage quotas, document and project version history, editor suggestion limits, live preview limits and compile delay, ZIP import limits, email themes, package rules, public link rules, citation services, LaTeX support, Git sync, site themes, trash retention, API limits and an audit log.
-- **Performance Page**: Uptime, CPU, memory, disk and live-editing activity, with charts of page load, server response, Typst compile, LaTeX compile and live preview times.
-- **Flexible Hosting**: SQLite, PostgreSQL or MySQL/MariaDB with automatic upgrades, plus Redis or Valkey and S3-compatible storage for larger installs.
+See the [user guide](https://sudotea.github.io/Typserif/guide/) and [administration guide](https://sudotea.github.io/Typserif/admin/) for everything else.
 
 ## Self-Hosting
 
