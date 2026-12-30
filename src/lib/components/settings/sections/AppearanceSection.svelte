@@ -14,7 +14,7 @@
 
 <div class="space-y-6">
     <SettingsCard title="Theme" description="Applies to the drive, editor and preview chrome.">
-        <SettingsRow label="Color theme and mode" description="Pick a palette, then light or dark.">
+        <SettingsRow label="Color theme and mode" description="Pick a palette, then light, dark or your system setting.">
             <ThemePicker class="flex-wrap sm:justify-end" />
         </SettingsRow>
     </SettingsCard>

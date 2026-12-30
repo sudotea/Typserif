@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { darkModeStore, highContrastStore, textSizeStore, type TextSize } from '#lib/ts/store';
+    import { darkModeStore, modePreferenceStore, highContrastStore, textSizeStore, type TextSize } from '#lib/ts/store';
     import SettingsCard from '#lib/components/settings/SettingsCard.svelte';
     import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
 
@@ -43,7 +43,7 @@
         </div>
     </SettingsRow>
     <SettingsRow label="Dark mode" description="Use a dark color scheme.">
-        {@render toggle('Dark mode', $darkModeStore, () => ($darkModeStore = !$darkModeStore))}
+        {@render toggle('Dark mode', $darkModeStore, () => ($modePreferenceStore = $darkModeStore ? 'light' : 'dark'))}
     </SettingsRow>
     <SettingsRow label="High contrast" description="Increase contrast of text, borders and backgrounds.">
         {@render toggle('High contrast', $highContrastStore, () => ($highContrastStore = !$highContrastStore))}

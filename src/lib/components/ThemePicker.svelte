@@ -1,10 +1,16 @@
 <script lang="ts">
-    import { themeStore, darkModeStore } from '../ts/store';
+    import { themeStore, modePreferenceStore, type ModePreference } from '../ts/store';
     import { builtinThemeNames } from '#lib/ts/themes/builtin-palettes';
     import { customThemesStore, themeKey } from '#lib/ts/themes/custom';
     import Icon from '@iconify/svelte/dist/OfflineIcon.svelte';
 
     let { class: className = '' } = $props();
+
+    const modes: { value: ModePreference; label: string; icon: string }[] = [
+        { value: 'light', label: 'Light mode', icon: 'ph:sun' },
+        { value: 'dark', label: 'Dark mode', icon: 'ph:moon' },
+        { value: 'system', label: 'Follow system', icon: 'ph:desktop' }
+    ];
 </script>
 
 <div class="flex items-center gap-2 {className}">
@@ -35,27 +41,19 @@
     </select>
 
     <div class="flex rounded-lg bg-[var(--color-surface-sunken)] p-0.5 text-xs font-medium">
-        <button
-            class="flex items-center rounded-md px-2.5 py-1.5 transition
-                {!$darkModeStore
-                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm'
-                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
-            onclick={() => ($darkModeStore = false)}
-            aria-label="Light mode"
-            title="Light mode"
-        >
-            <Icon icon="ph:sun" class="text-sm" />
-        </button>
-        <button
-            class="flex items-center rounded-md px-2.5 py-1.5 transition
-                {$darkModeStore
-                ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm'
-                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
-            onclick={() => ($darkModeStore = true)}
-            aria-label="Dark mode"
-            title="Dark mode"
-        >
-            <Icon icon="ph:moon" class="text-sm" />
-        </button>
+        {#each modes as mode (mode.value)}
+            <button
+                class="flex items-center rounded-md px-2.5 py-1.5 transition
+                    {$modePreferenceStore === mode.value
+                    ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-sm'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'}"
+                onclick={() => ($modePreferenceStore = mode.value)}
+                aria-label={mode.label}
+                aria-pressed={$modePreferenceStore === mode.value}
+                title={mode.label}
+            >
+                <Icon icon={mode.icon} class="text-sm" />
+            </button>
+        {/each}
     </div>
 </div>

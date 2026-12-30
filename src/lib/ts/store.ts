@@ -1,8 +1,23 @@
-import { writable } from 'svelte/store';
+import { derived, readable, writable } from 'svelte/store';
 import type { Diagnostic, SpeakerNote } from './preview/typst-api';
 
 export const themeStore = writable('Cerberus');
-export const darkModeStore = writable(true);
+export type ModePreference = 'light' | 'dark' | 'system';
+export const modePreferenceStore = writable<ModePreference>('system');
+
+const systemDarkStore = readable(true, (set) => {
+    if (typeof window === 'undefined') return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => set(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+});
+
+export const darkModeStore = derived([modePreferenceStore, systemDarkStore], ([preference, systemDark]) =>
+    preference === 'system' ? systemDark : preference === 'dark'
+);
+
 export type TextSize = 'small' | 'default' | 'large';
 export const textSizeStore = writable<TextSize>('default');
 export const highContrastStore = writable(false);
@@ -55,7 +70,7 @@ if (typeof window !== 'undefined') {
     const savedShowRecentItems = localStorage.getItem('show-recent-items');
 
     if (savedTheme) themeStore.set(savedTheme);
-    if (savedDark !== null) darkModeStore.set(savedDark === 'true');
+    if (savedDark === 'true' || savedDark === 'false') modePreferenceStore.set(savedDark === 'true' ? 'dark' : 'light');
     if (savedZoom !== null) documentZoomStore.set(parseInt(savedZoom, 10));
     if (savedTextSize === 'small' || savedTextSize === 'large') textSizeStore.set(savedTextSize);
     if (savedHighContrast !== null) highContrastStore.set(savedHighContrast === 'true');
@@ -71,8 +86,8 @@ if (typeof window !== 'undefined') {
         localStorage.setItem('editor-theme', value);
         document.documentElement.dataset.colorTheme = value;
     });
+    modePreferenceStore.subscribe(value => localStorage.setItem('editor-dark-mode', value === 'system' ? 'system' : String(value === 'dark')));
     darkModeStore.subscribe(value => {
-        localStorage.setItem('editor-dark-mode', value.toString());
         document.documentElement.dataset.theme = value ? 'dark' : 'light';
         document.documentElement.classList.toggle('dark', value);
     });
